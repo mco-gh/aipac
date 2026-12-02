@@ -218,3 +218,9 @@ td.zero .via { display: none; }
 .pt th[scope="row"] { font-weight: 600; }
 .pt .zero-row > * { color: var(--muted); }
 .pt .zero-row a { color: var(--muted); }
+
+/* ───────── Sharing ───────── */
+.share-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-block-start: 0.5rem; }
+.soft-btn { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 0.4rem 0.9rem; font-weight: 600; min-block-size: 2.4rem; }
+.soft-btn:hover { background: var(--sunken); }
+.soft-btn svg { inline-size: 1.1em; block-size: 1.1em; }

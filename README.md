@@ -50,11 +50,21 @@ The report lists come from the FEC API. The shared `DEMO_KEY` is limited to 40 c
 hour across everyone using it, so set `FEC_API_KEY` (free from api.data.gov) for regular
 rebuilds.
 
+## Candidates, zip codes and share pages (phase 4)
+
+- Anyone tied to AIPAC money who isn't a current member gets an entry (`candidate: true`)
+  from the FEC candidate files (`cn`); the Show filter switches between them.
+- `data/zips.json` maps each 2020 ZCTA to its 119th Congress districts (Census relationship
+  file), largest overlap first; the app loads it only when someone searches a zip.
+- `m/<id>/index.html` is a share page per person: link-preview title and summary, then a
+  redirect to `#/m/<id>`. `og.png` is rendered from `build/og/card.html` with
+  `bash build/og/render.sh`. Share pages for people who drop off the list are left in place.
+
 ## Nightly rebuild
 
 `.github/workflows/nightly.yml` runs `node build/fetch.mjs --update` at 09:17 UTC with the
 `FEC_API_KEY` repository secret, keeps `build/.cache` in the Actions cache, and commits
-`data/` when it changed. mco.dev's `update-aipac.yml` moves the `static/aipac` submodule to
+`data/` and `m/` when they changed. mco.dev's `update-aipac.yml` moves the `static/aipac` submodule to
 the new commit at 10:47 UTC, and that push makes Netlify redeploy. Both can be run by hand
 from the Actions tab.
 

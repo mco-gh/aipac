@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- The link-preview image (og.png). Render with: bash build/og/render.sh -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; }
+  body { width: 1200px; height: 630px; box-sizing: border-box; padding: 72px 84px; background: #f7f6f2; color: #1b1f23;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 22px; font-size: 34px; font-weight: 750; }
+  .brand svg { width: 64px; height: 64px; }
+  h1 { font: 700 76px/1.08 "Iowan Old Style", Palatino, Georgia, serif; margin: 0; letter-spacing: -0.5px; }
+  .kinds { display: flex; gap: 18px; }
+  .k { flex: 1; background: #fff; border: 2px solid #e2dfd6; border-top: 8px solid var(--c); border-radius: 18px; padding: 20px 22px; font-size: 25px; font-weight: 650; line-height: 1.25; }
+  .foot { display: flex; justify-content: space-between; font-size: 26px; color: #5e656c; }
+</style>
+<div class="brand">
+  <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1f5f8b"/><g fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 11 54 21H10z"/><path d="M14 26v20M25 26v20M39 26v20M50 26v20M10 52h44"/></g></svg>
+  AIPAC Money in Congress
+</div>
+<h1>What AIPAC spent on each member of Congress</h1>
+<div class="kinds">
+  <div class="k" style="--c:#0f7a5c">Given by AIPAC PAC</div>
+  <div class="k" style="--c:#0b6f86">Earmarked via AIPAC</div>
+  <div class="k" style="--c:#5b4bc4">Super PAC spent for</div>
+  <div class="k" style="--c:#b5481c">Super PAC spent against</div>
+</div>
+<div class="foot"><span>From FEC filings, every entry linked</span><span>mco.dev/aipac</span></div>

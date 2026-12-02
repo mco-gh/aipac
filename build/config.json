@@ -1,5 +1,9 @@
 {
-  "cycles": [2022, 2024, 2026],
+  "cycles": [
+    2022,
+    2024,
+    2026
+  ],
   "committees": [
     {
       "id": "C00797670",
@@ -15,5 +19,6 @@
       "fecName": "United Democracy Project ('UDP')",
       "note": "AIPAC's super PAC. It can't give to candidates; it spends on ads and mail for or against them."
     }
-  ]
+  ],
+  "siteUrl": "https://mco.dev/aipac/"
 }

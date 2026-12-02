@@ -29,8 +29,10 @@ const members = data.members;
 const byId = new Map(members.map((m) => [m.id, m]));
 const cycles = data.cycles;
 
+const place = (m) => (m.chamber === 'House' && !TERRITORIES[m.state] ? `${m.state}-${m.district === 0 ? 'At large' : m.district}` : m.state);
 const where = (m) => {
   const party = PARTY_SHORT[m.party] ?? m.party;
+  if (m.candidate) return `${party}, ${place(m)} · ${m.chamber} candidate, ${m.year}`;
   if (m.chamber === 'Senate') return `${party}, ${m.state} · Senate`;
   if (TERRITORIES[m.state]) return `${party}, ${m.state} · ${TERRITORIES[m.state]}`;
   return `${party}, ${m.state}-${m.district === 0 ? 'At large' : m.district} · House`;
@@ -73,7 +75,7 @@ for (const c of [...cycles].reverse()) cycleSel.add(new Option(cycleLabel(c), c)
 cycleSel.add(new Option(`All (${cycleLabel(cycles[0])} to ${cycleLabel(cycles.at(-1))})`, 'all'));
 for (const s of [...new Set(members.map((m) => m.state))].sort()) $('#state').add(new Option(s, s));
 
-const FILTERS = ['q', 'cycle', 'chamber', 'party', 'state', 'only'];
+const FILTERS = ['q', 'who', 'cycle', 'chamber', 'party', 'state', 'only'];
 const prefs = (() => { try { return JSON.parse(localStorage.getItem('aipac:filters')) ?? {}; } catch { return {}; } })();
 for (const id of FILTERS) {
   const el = $(`#${id}`);
@@ -99,11 +101,34 @@ for (const m of members) {
 
 let sort = (() => { try { return JSON.parse(localStorage.getItem('aipac:sort')); } catch {} })() ?? { key: 'earmark', dir: 'descending' };
 
+// Zip code → districts, loaded the first time someone types a zip.
+let zips = null, zipsLoading = null;
+function loadZips() {
+  zipsLoading ??= fetch('./data/zips.json').then((r) => r.json()).then((z) => { zips = z; render(); });
+  return zipsLoading;
+}
+const districtLabel = (d) => d.replace(/-0$/, ' (at large)');
+
 function render() {
   const cycle = cycleSel.value;
   const q = $('#q').value.trim().toLowerCase();
+  const who = $('#who').value;
   const chamber = $('#chamber').value, party = $('#party').value, state = $('#state').value, only = $('#only').checked;
-  try { localStorage.setItem('aipac:filters', JSON.stringify({ cycle, chamber, party, state, only })); } catch {}
+  try { localStorage.setItem('aipac:filters', JSON.stringify({ who, cycle, chamber, party, state, only })); } catch {}
+
+  // A five-digit search is a zip code: show the House seats it falls in and its state's Senate seats.
+  let zipNote = '';
+  let inZip = null;
+  if (/^\d{5}$/.test(q)) {
+    if (!zips) { loadZips(); zipNote = 'Looking up that zip code… '; inZip = () => false; }
+    else if (!zips[q]) { zipNote = `Zip code ${q} isn't in the Census Bureau's list. `; inZip = () => false; }
+    else {
+      const districts = zips[q].split(' ');
+      const states = new Set(districts.map((d) => d.split('-')[0]));
+      inZip = (m) => (m.chamber === 'Senate' ? states.has(m.state) : districts.includes(`${m.state}-${TERRITORIES[m.state] ? 0 : m.district}`));
+      zipNote = `Zip code ${q} is in ${districts.length > 1 ? `parts of ${districts.map(districtLabel).join(', ')}` : districtLabel(districts[0])}; showing its House ${districts.length > 1 ? 'seats' : 'seat'} and ${[...states].join(' and ')}'s Senate seats. `;
+    }
+  }
 
   const shown = [];
   const sums = Object.fromEntries(KINDS.map((k) => [k, 0]));
@@ -111,7 +136,8 @@ function render() {
     const { m, tr } = row;
     const t = (row.values = totalsFor(m, cycle));
     const has = hasMoney(t);
-    const match = (!q || m.name.toLowerCase().includes(q) || m.state.toLowerCase() === q)
+    const match = (who === 'all' || (who === 'candidates') === !!m.candidate)
+      && (!q || (inZip ? inZip(m) : m.name.toLowerCase().includes(q) || m.state.toLowerCase() === q))
       && (!chamber || m.chamber === chamber) && (!party || m.party === party) && (!state || m.state === state)
       && (!only || has);
     tr.hidden = !match;
@@ -122,7 +148,8 @@ function render() {
 
   const n = shown.length;
   const withMoney = shown.filter((r) => hasMoney(r.values)).length;
-  $('#summary').textContent = `${n} member${n === 1 ? '' : 's'} shown, ${withMoney} with AIPAC money in ${cycle === 'all' ? 'these cycles' : cycleLabel(Number(cycle))}. `
+  const noun = who === 'members' ? ['member', 'members'] : who === 'candidates' ? ['candidate', 'candidates'] : ['person', 'people'];
+  $('#summary').textContent = `${zipNote}${n} ${noun[n === 1 ? 0 : 1]} shown, ${withMoney} with AIPAC money in ${cycle === 'all' ? 'these cycles' : cycleLabel(Number(cycle))}. `
     + `Together: ${usd.format(sums.direct)} from AIPAC PAC, ${usd.format(sums.earmark)} earmarked through it, `
     + `${usd.format(sums.support)} in super PAC spending for them, ${usd.format(sums.oppose)} against.`;
   renderKinds(cycle);
@@ -194,11 +221,15 @@ $('#filters').addEventListener('submit', (e) => e.preventDefault());
 function renderMember(m) {
   document.title = `${m.name} · AIPAC Money in Congress`;
   $('#m-name').textContent = m.name;
-  $('#m-meta').textContent = `${m.party} · ${where(m).split(' · ')[0].split(', ')[1]} · ${where(m).split(' · ')[1]}`;
+  $('#m-meta').textContent = m.candidate
+    ? `${m.party} · ${place(m)} · ${m.chamber} candidate, ${m.year} · not a current member of Congress`
+    : `${m.party} · ${place(m)} · ${TERRITORIES[m.state] && m.chamber === 'House' ? TERRITORIES[m.state] : m.chamber}`;
   const photo = $('#m-photo');
-  photo.hidden = false;
+  photo.hidden = !!m.candidate;   // photos exist only for members of Congress
   photo.onerror = () => { photo.hidden = true; };
-  photo.src = `https://unitedstates.github.io/images/congress/225x275/${m.id}.jpg`;
+  if (!m.candidate) photo.src = `https://unitedstates.github.io/images/congress/225x275/${m.id}.jpg`;
+  sharing = m;
+  $('#m-share-status').textContent = '';
 
   const cands = [...new Set(m.items.map((i) => i.cand))];
   const links = $('#m-links');
@@ -291,6 +322,24 @@ const electionLabel = (pgi) => {
   const year = pgi?.slice(1, 5);
   return year ? `${year} ${kind}` : kind;
 };
+
+// ───────── Sharing ─────────
+// Each person has a small page at m/<id>/ with a link preview, which forwards here.
+let sharing = null;
+$('#m-share').addEventListener('click', async () => {
+  if (!sharing) return;
+  const url = new URL(`m/${sharing.id}/`, new URL('./', location.href)).href;
+  const title = `${sharing.name}: AIPAC money, from FEC filings`;
+  try {
+    if (navigator.share) { await navigator.share({ title, url }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  try {
+    await navigator.clipboard.writeText(url);
+    $('#m-share-status').textContent = 'Link copied';
+  } catch {
+    $('#m-share-status').textContent = url;
+  }
+});
 
 // ───────── Committees UDP funded (methodology page) ─────────
 function renderPassThrough() {

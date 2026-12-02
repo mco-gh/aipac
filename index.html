@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AIPAC Money in Congress</title>
   <meta name="description" content="How much AIPAC's PAC gave each member of Congress, and how much its super PAC spent for or against them, straight from FEC filings.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AIPAC Money in Congress">
+  <meta property="og:title" content="What AIPAC spent on each member of Congress">
+  <meta property="og:description" content="AIPAC PAC gifts, earmarked donations and super PAC spending for or against each member of Congress, from FEC filings, with every entry linked.">
+  <meta property="og:url" content="https://mco.dev/aipac/">
+  <meta property="og:image" content="https://mco.dev/aipac/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="color-scheme" content="light">
   <script>
     try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('aipac:scheme') ?? 'light'; } catch {}
@@ -57,17 +66,25 @@
 
       <form class="filters" id="filters" role="search">
         <div class="field grow">
-          <label for="q">Find a member</label>
-          <input type="search" id="q" placeholder="Name or state" autocomplete="off" spellcheck="false">
+          <label for="q">Find someone</label>
+          <input type="search" id="q" placeholder="Name, state or zip code" autocomplete="off" spellcheck="false" inputmode="search">
         </div>
         <div class="field">
           <label for="cycle">Election cycle</label>
           <select id="cycle"></select>
         </div>
         <div class="field">
+          <label for="who">Show</label>
+          <select id="who">
+            <option value="members">Members of Congress</option>
+            <option value="candidates">Other candidates</option>
+            <option value="all">Everyone</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="chamber">Chamber</label>
           <select id="chamber">
-            <option value="">Both</option>
+            <option value="">All</option>
             <option>House</option>
             <option>Senate</option>
           </select>
@@ -85,14 +102,14 @@
           <label for="state">State</label>
           <select id="state"><option value="">All</option></select>
         </div>
-        <label class="check"><input type="checkbox" id="only"> Only members with AIPAC money</label>
+        <label class="check"><input type="checkbox" id="only"> Only people with AIPAC money</label>
       </form>
 
       <p class="summary" id="summary"></p>
 
       <div class="table-wrap" tabindex="0" role="region" aria-labelledby="members-caption">
         <table id="members" class="stack">
-          <caption id="members-caption" class="visually-hidden">Current members of Congress and AIPAC money</caption>
+          <caption id="members-caption" class="visually-hidden">Members of Congress and candidates, and AIPAC money</caption>
           <thead>
             <tr>
               <th scope="col" data-type="text" data-key="last"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Member<span class="arrow" aria-hidden="true"></span></button></th>
@@ -117,6 +134,7 @@
           <h1 id="m-name"></h1>
           <p class="member-meta" id="m-meta"></p>
           <p class="member-links" id="m-links"></p>
+          <p class="share-row"><button type="button" class="soft-btn" id="m-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Share</button> <span class="help" id="m-share-status" role="status"></span></p>
         </div>
       </div>
 
@@ -180,8 +198,12 @@
       </ul>
 
       <h2>Where the numbers come from</h2>
-      <p>The FEC's bulk file of <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data" target="_blank" rel="noopener">contributions from committees to candidates and independent expenditures</a>, one per two-year cycle, plus AIPAC PAC's and United Democracy Project's own electronic reports for earmarks and transfers to other committees (the bulk file leaves those lines out), the FEC's committee-to-committee and PAC summary files for tracing money through other committees, matched to members through the FEC candidate ids listed by <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">the congress-legislators project</a>. A candidate can have more than one id (a House member who ran for Senate, say), and all of them are counted.</p>
+      <p>The FEC's bulk file of <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data" target="_blank" rel="noopener">contributions from committees to candidates and independent expenditures</a>, one per two-year cycle, plus AIPAC PAC's and United Democracy Project's own electronic reports for earmarks and transfers to other committees (the bulk file leaves those lines out), the FEC's committee-to-committee and PAC summary files for tracing money through other committees, and the FEC's candidate list for people who aren't in Congress, matched to members through the FEC candidate ids listed by <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">the congress-legislators project</a>. A candidate can have more than one id (a House member who ran for Senate, say), and all of them are counted.</p>
       <p>Cycles are two-year FEC reporting periods: "2025–26" means money reported in 2025 and 2026, whatever election it was for. Memo entries, which explain other entries, are left out so nothing is counted twice.</p>
+      <h2>Candidates and zip codes</h2>
+      <p>Choose <strong>Other candidates</strong> under Show to see people who aren't current members of Congress but had AIPAC money tied to them: challengers, open-seat candidates, former members and people who lost. Each is listed under the race in their latest FEC registration. Someone who ran for two offices can appear twice, once for each FEC candidate id.</p>
+      <p>Searching for a five-digit zip code shows the House seats it falls in and its state's two Senate seats. Zip codes come from the Census Bureau's 2020 ZIP Code Tabulation Areas matched to the 119th Congress's districts. A zip code can straddle districts, and states that redrew their maps for 2026 may not match, so check your district if it matters.</p>
+
       <h2>How current the numbers are</h2>
       <p>The site checks for new filings every night at 09:17 UTC and rebuilds itself when anything has changed. The date at the bottom of each page says when the numbers last changed. Different kinds of money arrive at different speeds:</p>
       <ul>

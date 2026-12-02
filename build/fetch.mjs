@@ -171,6 +171,41 @@ const members = legislators.map((l) => {
 const byCand = new Map();
 for (const m of members) for (const f of m.fec) byCand.set(f, m);
 
+// Candidates who aren't current members (challengers, open-seat candidates, people who
+// lost) get their own entries, from the FEC candidate files, newest cycle first.
+const cn = new Map();
+for (const cycle of [...config.cycles].sort((a, b) => b - a)) {
+  const zip = await download(bulkUrl(cycle, 'cn'), join(CACHE, `cn-${cycle}.zip`), cycle === latest);
+  for (const r of await readBulk(zip, (l) => l.split('|'))) if (r[0] && !cn.has(r[0])) cn.set(r[0], r);
+}
+const PARTY = { DEM: 'Democrat', REP: 'Republican', IND: 'Independent', LIB: 'Libertarian', GRE: 'Green' };
+function candidateName(raw) {
+  // "LAST, FIRST MIDDLE, JR" → "First Middle Last Jr"
+  const [last, first = '', ...rest] = raw.split(',').map((x) => x.trim());
+  const given = first.replace(/^(MR|MRS|MS|DR|HON)\.?\s+/i, '');
+  const suffix = rest.join(' ').replace(/\./g, '');
+  return titleCase([given, last, suffix].filter(Boolean).join(' ').replace(/\s+/g, ' '));
+}
+const candidates = [];
+// The member or candidate an FEC candidate id belongs to.
+function person(candId) {
+  if (!candId) return null;
+  if (byCand.has(candId)) return byCand.get(candId);
+  const r = cn.get(candId);
+  if (!r) return null;
+  const name = candidateName(r[1]);
+  const office = { H: 'House', S: 'Senate', P: 'President' }[r[5]] ?? r[5];
+  const c = {
+    id: candId, candidate: true, name, last: titleCase(r[1].split(',')[0].trim()),
+    chamber: office, party: PARTY[r[2]] ?? (r[2] ? titleCase(r[2]) : 'Unknown'), state: r[4],
+    district: r[5] === 'H' ? Number(r[6]) : null, year: Number(r[3]),
+    fec: [candId], totals: {}, items: [],
+  };
+  byCand.set(candId, c);
+  candidates.push(c);
+  return c;
+}
+
 // Candidate committee → candidate.
 const cmteCand = new Map();
 for (const cycle of config.cycles) {
@@ -285,9 +320,9 @@ for (const cycle of config.cycles) {
       const attributed = amount * p.share;
       const ct = ((committeeTotals[cycle].via ??= {})[kind] ??= { all: 0, members: 0 });
       ct.all += attributed;
-      const m = byCand.get(r[col.CAND_ID]);
+      const m = person(r[col.CAND_ID]);
       if (!m) continue;
-      ct.members += attributed;
+      if (!m.candidate) ct.members += attributed;
       (m.totals[cycle] ??= emptyTotals())[kind] += attributed;
       const key = `${m.id}|${filer}|${kind}`;
       const it = viaItems.get(key) ?? { m, cycle, kind, by: 'via', amount: 0, spent: 0, share: round2(p.share * 100) / 100, via: titleCase(p.name), viaId: filer, cand: r[col.CAND_ID], date: '' };
@@ -302,9 +337,9 @@ for (const cycle of config.cycles) {
     const key = keyOf[filer];
     const ct = ((committeeTotals[cycle][key] ??= {})[kind] ??= { all: 0, members: 0 });
     ct.all += amount;
-    const m = byCand.get(r[col.CAND_ID]);
+    const m = person(r[col.CAND_ID]);
     if (!m) continue;
-    ct.members += amount;
+    if (!m.candidate) ct.members += amount;
     (m.totals[cycle] ??= emptyTotals())[kind] += amount;
     const { date, filed } = dateOf(r);
     m.items.push({
@@ -346,9 +381,9 @@ for (const f of pacReports) {
     if (!/earmark/i.test(`${r[SB.purpose]} ${r[SB.memoText]}`)) { st.ownLines++; st.own += amount; continue; }
     st.lines++; st.all += amount;
     const cand = r[SB.benCand] || cmteCand.get(r[SB.benCmte]);
-    const m = byCand.get(cand);
+    const m = person(cand);
     if (!m) { if (!cand) st.unmatched++; continue; }
-    st.members += amount;
+    if (!m.candidate) st.members += amount;
     const pm = perMember.get(m) ?? { amount: 0, gifts: 0, cand, cmte: r[SB.benCmte], payee: r[SB.benCmteName] };
     pm.amount += amount;
     if (amount > 0) pm.gifts++;
@@ -369,7 +404,36 @@ for (const cycle of config.cycles) {
   if (s) ((committeeTotals[cycle].pac ??= {}).earmark = { all: s.all, members: s.members });
 }
 
+// ───────── Zip codes → districts (phase 4) ─────────
+// The Census Bureau's relationship file between 2020 ZIP Code Tabulation Areas and the
+// 119th Congress's districts. A zip can overlap several districts; they're listed largest
+// overlap first. data/zips.json is only loaded when someone searches by zip.
+const FIPS = { '01': 'AL', '02': 'AK', '04': 'AZ', '05': 'AR', '06': 'CA', '08': 'CO', '09': 'CT', 10: 'DE', 11: 'DC', 12: 'FL', 13: 'GA', 15: 'HI', 16: 'ID', 17: 'IL', 18: 'IN', 19: 'IA', 20: 'KS', 21: 'KY', 22: 'LA', 23: 'ME', 24: 'MD', 25: 'MA', 26: 'MI', 27: 'MN', 28: 'MS', 29: 'MO', 30: 'MT', 31: 'NE', 32: 'NV', 33: 'NH', 34: 'NJ', 35: 'NM', 36: 'NY', 37: 'NC', 38: 'ND', 39: 'OH', 40: 'OK', 41: 'OR', 42: 'PA', 44: 'RI', 45: 'SC', 46: 'SD', 47: 'TN', 48: 'TX', 49: 'UT', 50: 'VT', 51: 'VA', 53: 'WA', 54: 'WV', 55: 'WI', 56: 'WY', 60: 'AS', 66: 'GU', 69: 'MP', 72: 'PR', 78: 'VI' };
+{
+  const rel = await readFile(await download('https://www2.census.gov/geo/docs/maps-data/data/rel2020/cd-sld/tab20_cd11920_zcta520_natl.txt', join(CACHE, 'cd119-zcta.txt')), 'utf8');
+  const parts = new Map();   // zip → [[district, land area]]
+  for (const line of rel.split(/\r?\n/).slice(1)) {
+    const f = line.split('|');
+    const geoid = f[1], zip = f[8], area = Number(f[15]);
+    if (!zip || !geoid) continue;
+    const state = FIPS[geoid.slice(0, 2)], d = geoid.slice(2);
+    if (!state || !/^\d\d$/.test(d)) continue;
+    const district = d === '00' || d === '98' ? 0 : Number(d);   // at-large and delegates are 0
+    (parts.get(zip) ?? parts.set(zip, []).get(zip)).push([`${state}-${district}`, area]);
+  }
+  const zips = {};
+  for (const [zip, list] of [...parts].sort()) zips[zip] = [...new Set(list.sort((a, b) => b[1] - a[1]).map(([k]) => k))].join(' ');
+  const file = join(ROOT, 'data', 'zips.json');
+  const text = JSON.stringify(zips);
+  let old = '';
+  try { old = await readFile(file, 'utf8'); } catch {}
+  if (old !== text) await writeFile(file, text);
+  console.log(`Zip codes: ${Object.keys(zips).length}`);
+}
+
 // ───────── Output ─────────
+// Candidates only matter here if some money is tied to them.
+for (const c of candidates) if (c.items.length) members.push(c);
 for (const m of members) for (const t of Object.values(m.totals)) for (const k in t) t[k] = round2(t[k]);
 for (const m of members) {
   m.items.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || b.amount - a.amount);
@@ -400,8 +464,64 @@ try {
 if (unchanged) console.log('No changes in the data.');
 else await writeFile(OUT, JSON.stringify(out));
 
-const withMoney = members.filter((m) => Object.keys(m.totals).length).length;
-console.log(`\n${members.length} members, ${withMoney} with AIPAC or UDP money; skipped ${skippedMemo} memo entries and ${skippedEarmark} earmark lines.`);
+// ───────── Share pages (phase 4) ─────────
+// m/<id>/index.html for every person: a title and summary for link previews, then a
+// redirect to the person's page in the app. Only rewritten when the text changes. Pages
+// for people no longer listed are left in place; they forward to the app, which shows
+// the full list when it doesn't know the id.
+{
+  const dir = join(ROOT, 'm');
+  await mkdir(dir, { recursive: true });
+  const esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const usd = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+  const span = `${config.cycles[0] - 1}–${String(config.cycles.at(-1)).slice(2)}`;
+  let written = 0;
+  for (const m of members) {
+    const t = { direct: 0, earmark: 0, support: 0, oppose: 0, supportVia: 0, opposeVia: 0 };
+    for (const c of Object.values(m.totals)) for (const k in t) t[k] += c[k] ?? 0;
+    const parts = [];
+    if (Math.round(t.direct)) parts.push(`AIPAC PAC gave ${usd(t.direct)}`);
+    if (Math.round(t.earmark)) parts.push(`AIPAC donors gave ${usd(t.earmark)} through it`);
+    if (Math.round(t.support + t.supportVia)) parts.push(`AIPAC's super PAC spent ${usd(t.support + t.supportVia)} to help`);
+    if (Math.round(t.oppose + t.opposeVia)) parts.push(`${usd(t.oppose + t.opposeVia)} to defeat`);
+    const who = m.candidate ? `${m.name} (${m.chamber} candidate, ${m.state})` : m.name;
+    const desc = parts.length
+      ? `${who}, ${span}: ${parts.join('; ')}. From FEC filings, with every entry linked.`
+      : `${who}: no AIPAC PAC or super PAC money reported, ${span}.`;
+    const target = `../../#/m/${m.id}`;
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(m.name)}: AIPAC money · AIPAC Money in Congress</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AIPAC Money in Congress">
+<meta property="og:title" content="${esc(m.name)}: AIPAC money">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${config.siteUrl}m/${m.id}/">
+<meta property="og:image" content="${config.siteUrl}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0; url=${target}">
+<script>location.replace(${JSON.stringify(target)});</script>
+</head>
+<body><p><a href="${target}">${esc(m.name)} on AIPAC Money in Congress</a></p></body>
+</html>
+`;
+    const file = join(dir, m.id, 'index.html');
+    let old = '';
+    try { old = await readFile(file, 'utf8'); } catch {}
+    if (old !== html) { await mkdir(join(dir, m.id), { recursive: true }); await writeFile(file, html); written++; }
+  }
+  console.log(`Share pages: ${members.length} (${written} written)`);
+}
+
+const current = members.filter((m) => !m.candidate);
+const withMoney = current.filter((m) => Object.keys(m.totals).length).length;
+console.log(`\n${current.length} members, ${withMoney} with AIPAC or UDP money; ${members.length - current.length} other candidates; skipped ${skippedMemo} memo entries and ${skippedEarmark} earmark lines.`);
 const fmt = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
 for (const cycle of config.cycles) {
   const c = committeeTotals[cycle];
