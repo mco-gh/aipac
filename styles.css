@@ -83,6 +83,8 @@ a { color: var(--accent); }
 .text-link:hover { background: var(--sunken); }
 .icon-btn { display: grid; place-items: center; inline-size: 2.6rem; block-size: 2.6rem; border: 0; border-radius: 50%; background: transparent; color: var(--text); }
 .icon-btn:hover { background: var(--sunken); }
+a.icon-btn { color: var(--text); }
+.icon-btn .gh { fill: currentColor; stroke: none; }
 
 /* ───────── Layout ───────── */
 main { max-inline-size: 72rem; margin-inline: auto; padding: 0.5rem max(1.1rem, env(safe-area-inset-right)) 2rem max(1.1rem, env(safe-area-inset-left)); }
