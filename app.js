@@ -328,7 +328,7 @@ const electionLabel = (pgi) => {
 let sharing = null;
 $('#m-share').addEventListener('click', async () => {
   if (!sharing) return;
-  const url = new URL(`m/${sharing.id}/`, new URL('./', location.href)).href;
+  const url = new URL(`m/${sharing.id.toLowerCase()}/`, new URL('./', location.href)).href;   // the site build lowercases these paths
   const title = `${sharing.name}: AIPAC money, from FEC filings`;
   try {
     if (navigator.share) { await navigator.share({ title, url }); return; }

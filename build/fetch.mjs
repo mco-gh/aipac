@@ -466,7 +466,8 @@ else await writeFile(OUT, JSON.stringify(out));
 
 // ───────── Share pages (phase 4) ─────────
 // m/<id>/index.html for every person: a title and summary for link previews, then a
-// redirect to the person's page in the app. Only rewritten when the text changes. Pages
+// redirect to the person's page in the app. Only rewritten when the text changes. The site
+// build lowercases these paths, so links to them use lowercase ids. Pages
 // for people no longer listed are left in place; they forward to the app, which shows
 // the full list when it doesn't know the id.
 {
@@ -482,8 +483,10 @@ else await writeFile(OUT, JSON.stringify(out));
     const parts = [];
     if (Math.round(t.direct)) parts.push(`AIPAC PAC gave ${usd(t.direct)}`);
     if (Math.round(t.earmark)) parts.push(`AIPAC donors gave ${usd(t.earmark)} through it`);
-    if (Math.round(t.support + t.supportVia)) parts.push(`AIPAC's super PAC spent ${usd(t.support + t.supportVia)} to help`);
-    if (Math.round(t.oppose + t.opposeVia)) parts.push(`${usd(t.oppose + t.opposeVia)} to defeat`);
+    const helped = Math.round(t.support + t.supportVia), opposed = Math.round(t.oppose + t.opposeVia);
+    if (helped && opposed) parts.push(`AIPAC's super PAC spent ${usd(helped)} to help and ${usd(opposed)} to defeat`);
+    else if (helped) parts.push(`AIPAC's super PAC spent ${usd(helped)} to help`);
+    else if (opposed) parts.push(`AIPAC's super PAC spent ${usd(opposed)} to defeat`);
     const who = m.candidate ? `${m.name} (${m.chamber} candidate, ${m.state})` : m.name;
     const desc = parts.length
       ? `${who}, ${span}: ${parts.join('; ')}. From FEC filings, with every entry linked.`
@@ -500,7 +503,7 @@ else await writeFile(OUT, JSON.stringify(out));
 <meta property="og:site_name" content="AIPAC Money in Congress">
 <meta property="og:title" content="${esc(m.name)}: AIPAC money">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${config.siteUrl}m/${m.id}/">
+<meta property="og:url" content="${config.siteUrl}m/${m.id.toLowerCase()}/">
 <meta property="og:image" content="${config.siteUrl}og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
