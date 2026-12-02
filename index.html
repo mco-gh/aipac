@@ -30,6 +30,7 @@
       <p class="credit">Made with ❤️ by <a href="https://mco.dev/">Marc</a><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>All apps</a></p>
     </div>
     <nav class="header-actions" aria-label="Pages">
+      <a class="text-link" href="#/why">Why this exists</a>
       <a class="text-link" href="#/method">How it works</a>
       <button class="icon-btn" type="button" command="show-modal" commandfor="settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M6 14.5v5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
@@ -167,6 +168,48 @@
       <p>Cycles are two-year FEC reporting periods: "2025–26" means money reported in 2025 and 2026, whatever election it was for. Memo entries, which explain other entries, are left out so nothing is counted twice. The FEC updates this file about once a week, so the newest reports may take a few days to appear here; the date at the bottom of each page says when the data was last rebuilt.</p>
       <p>Every entry on a member's page links to the page of the FEC filing it came from. If something looks wrong, check the filing first. Committees amend their reports, and the FEC's processed data can lag.</p>
       <p>This is an independent project, not affiliated with AIPAC, any campaign or the FEC.</p>
+    </section>
+
+    <!-- ───────── Why this exists ───────── -->
+    <section id="view-why" class="view prose" hidden>
+      <a class="back" href="#/">← All members</a>
+      <h1>Why this exists</h1>
+      <p>Other people already track AIPAC's political money, and their work is worth reading. This site tries to answer one narrower question well: how much AIPAC money is connected to each member of Congress, split by kind, with every number traceable to an FEC filing.</p>
+
+      <h2>What's out there</h2>
+      <dl class="defs">
+        <dt><a href="https://www.trackaipac.com/" target="_blank" rel="noopener">Track AIPAC</a></dt>
+        <dd>The best-known tracker, with a profile for every House member and senator. It counts the wider pro-Israel lobby, not just AIPAC: other pro-Israel PACs and donors are in its totals too, and it's openly an advocacy project. Its totals can be hard to trace back to specific filings.</dd>
+        <dt><a href="https://readsludge.com/2026/08/22/here-is-how-much-aipac-has-given-to-every-member-of-congress-this-cycle/" target="_blank" rel="noopener">Sludge</a></dt>
+        <dd>Publishes searchable lists of AIPAC PAC money to every member of Congress, refreshed when AIPAC files with the FEC. Its August 2026 list put the 2025–26 total at $45.9 million. These are articles rather than a tool, so they go stale between updates.</dd>
+        <dt><a href="https://www.opensecrets.org/" target="_blank" rel="noopener">OpenSecrets</a></dt>
+        <dd>Has pages on AIPAC and United Democracy Project with their recipients and spending. It's careful and reliable, but finding one member's full picture takes some digging.</dd>
+        <dt>Spreadsheets and reporting</dt>
+        <dd>Crowd-made spreadsheets list every sitting member, often from older OpenSecrets data. Reporters, notably at <a href="https://theintercept.com/2026/10/29/aipac-israel-midterms-spending-elections-congress/" target="_blank" rel="noopener">The Intercept</a>, have traced how AIPAC and its super PAC spent in 2026 races, including money routed through committees with names unrelated to Israel.</dd>
+      </dl>
+
+      <h2>Where this site is different</h2>
+      <p>The hard part is defining "funded by AIPAC." There are at least four kinds of money, and they're easy to blur together:</p>
+      <dl class="defs">
+        <dt><span class="dot direct"></span>The PAC's own contributions</dt>
+        <dd>Small, capped by law at $5,000 per election.</dd>
+        <dt><span class="dot earmark"></span>Earmarked gifts</dt>
+        <dd>Donors' own money that AIPAC PAC collects and passes on to candidates. Usually the biggest number by far.</dd>
+        <dt><span class="dot support"></span>Super PAC spending for or <span class="dot oppose"></span>against</dt>
+        <dd>United Democracy Project's ads and mail. Money spent on a candidate's behalf isn't money they received, and money spent against them is the opposite of support.</dd>
+        <dt>Spending through other committees</dt>
+        <dd>Super PAC money passed through PACs whose names don't mention AIPAC. The hardest to trace, and not counted here yet.</dd>
+      </dl>
+      <p>So this site:</p>
+      <ul>
+        <li><strong>Keeps the kinds apart</strong> and never adds them into one "AIPAC money" total.</li>
+        <li><strong>Counts only AIPAC's own committees,</strong> not the wider pro-Israel lobby, so the definition is narrow and checkable.</li>
+        <li><strong>Comes straight from the FEC,</strong> rebuilt from the agency's public files and AIPAC PAC's own reports, with each entry linked to its filing.</li>
+        <li><strong>Shows filings as filed.</strong> When a filing looks wrong, the link lets you check it rather than trusting a correction you can't see.</li>
+        <li><strong>Leaves out donors' names.</strong> They're public at the FEC, but this site is about members of Congress, not private citizens.</li>
+        <li><strong>Explains its method</strong> on <a href="#/method">How it works</a>, including what's missing.</li>
+      </ul>
+      <p>Accuracy is the whole point. If you find a number that doesn't match its filing, that's a bug.</p>
     </section>
 
     <footer class="copyright">

@@ -77,7 +77,8 @@ a { color: var(--accent); }
 .apps-link { display: flex; align-items: center; gap: 0.3rem; inline-size: fit-content; margin-block-start: 0.1rem; text-decoration: none; }
 .apps-link:hover { text-decoration: underline; }
 .apps-link svg { inline-size: 1em; block-size: 1em; }
-.header-actions { display: flex; align-items: center; gap: 0.4rem; }
+.header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.1rem 0.4rem; }
+.header-actions a[aria-current="page"] { background: var(--sunken); }
 .text-link { white-space: nowrap; font-weight: 600; text-decoration: none; padding: 0.5rem 0.6rem; border-radius: 999px; }
 .text-link:hover { background: var(--sunken); }
 .icon-btn { display: grid; place-items: center; inline-size: 2.6rem; block-size: 2.6rem; border: 0; border-radius: 50%; background: transparent; color: var(--text); }
@@ -184,7 +185,7 @@ tr.sum > * { font-weight: 700; background: var(--sunken); }
 .prose h2 { font: 700 1.3rem/1.2 var(--serif); margin-block-start: 0.6rem; }
 .prose ul { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: 0.5rem; }
 .defs { margin: 0; display: grid; gap: 0.3rem; }
-.defs dt { font-weight: 700; display: flex; align-items: center; gap: 0.5rem; margin-block-start: 0.6rem; }
+.defs dt { font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block-start: 0.6rem; }
 .defs dd { margin: 0; }
 .dot { inline-size: 0.8rem; block-size: 0.8rem; border-radius: 50%; background: var(--c); }
 .dot.direct { --c: var(--direct); } .dot.earmark { --c: var(--earmark); } .dot.support { --c: var(--support); } .dot.oppose { --c: var(--oppose); }

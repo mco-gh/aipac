@@ -268,9 +268,14 @@ function route() {
   const hash = location.hash.replace(/^#\/?/, '');
   const [page, id] = hash.split('/');
   for (const v of document.querySelectorAll('.view')) v.hidden = true;
+  for (const a of document.querySelectorAll('.header-actions a')) { if (a.getAttribute('href') === `#/${page}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   if (page === 'm' && byId.has(id)) {
     renderMember(byId.get(id));
     $('#view-member').hidden = false;
+    scrollTo(0, 0);
+  } else if (page === 'why') {
+    document.title = 'Why this exists · AIPAC Money in Congress';
+    $('#view-why').hidden = false;
     scrollTo(0, 0);
   } else if (page === 'method') {
     document.title = 'How it works · AIPAC Money in Congress';
