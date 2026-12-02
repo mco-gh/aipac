@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AIPAC Money in Congress</title>
+  <meta name="description" content="How much AIPAC's PAC gave each member of Congress, and how much its super PAC spent for or against them, straight from FEC filings.">
+  <meta name="color-scheme" content="light">
+  <script>
+    try { document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('aipac:scheme') ?? 'light'; } catch {}
+  </script>
+  <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14171a" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));</script>
+  <link rel="preload" href="./data/members.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <a class="brand" href="./#/">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M6 12h20M8 12v11M13 12v11M19 12v11M24 12v11M5 26h22M16 5l11 5H5z"/>
+        </svg>
+        <span>AIPAC Money in Congress</span>
+      </a>
+      <p class="credit">Made with ❤️ by <a href="https://mco.dev/">Marc</a><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>All apps</a></p>
+    </div>
+    <nav class="header-actions" aria-label="Pages">
+      <a class="text-link" href="#/method">How it works</a>
+      <button class="icon-btn" type="button" command="show-modal" commandfor="settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M6 14.5v5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ───────── All members ───────── -->
+    <section id="view-list" class="view" hidden>
+      <div class="hero">
+        <h1>What AIPAC spent on each member of Congress</h1>
+        <p class="tagline">Every figure comes from reports filed with the Federal Election Commission, and every line links to the filing it came from.</p>
+      </div>
+
+      <div class="kinds" id="kinds"></div>
+
+      <aside class="notice">
+        <strong>Not counted yet:</strong> contributions AIPAC collects from its members and passes on to candidates ("earmarked" money). For many members that's the largest amount. It will be added next, along with spending routed through other PACs. <a href="#/method">Why</a>
+      </aside>
+
+      <form class="filters" id="filters" role="search">
+        <div class="field grow">
+          <label for="q">Find a member</label>
+          <input type="search" id="q" placeholder="Name or state" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="cycle">Election cycle</label>
+          <select id="cycle"></select>
+        </div>
+        <div class="field">
+          <label for="chamber">Chamber</label>
+          <select id="chamber">
+            <option value="">Both</option>
+            <option>House</option>
+            <option>Senate</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="party">Party</label>
+          <select id="party">
+            <option value="">All</option>
+            <option>Democrat</option>
+            <option>Republican</option>
+            <option>Independent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="state">State</label>
+          <select id="state"><option value="">All</option></select>
+        </div>
+        <label class="check"><input type="checkbox" id="only"> Only members with AIPAC money</label>
+      </form>
+
+      <p class="summary" id="summary"></p>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="members-caption">
+        <table id="members" class="stack">
+          <caption id="members-caption" class="visually-hidden">Current members of Congress and AIPAC money</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-type="text" data-key="last"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Member<span class="arrow" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num direct" data-type="number" data-key="direct"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Given by AIPAC PAC<span class="arrow" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num support" data-type="number" data-key="support"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Super PAC spent for<span class="arrow" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num oppose" data-type="number" data-key="oppose"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Super PAC spent against<span class="arrow" aria-hidden="true"></span></button></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="visually-hidden" role="status" id="sort-status"></p>
+    </section>
+
+    <!-- ───────── One member ───────── -->
+    <section id="view-member" class="view" hidden>
+      <a class="back" href="#/">← All members</a>
+      <div class="member-head">
+        <img class="photo" id="m-photo" alt="" width="112" height="137" loading="lazy">
+        <div>
+          <h1 id="m-name"></h1>
+          <p class="member-meta" id="m-meta"></p>
+          <p class="member-links" id="m-links"></p>
+        </div>
+      </div>
+
+      <h2 class="section-title">Totals by election cycle</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="m-totals-caption">
+        <table class="totals stack">
+          <caption id="m-totals-caption" class="visually-hidden">Totals by election cycle</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cycle</th>
+              <th scope="col" class="num direct">Given by AIPAC PAC</th>
+              <th scope="col" class="num support">Super PAC spent for</th>
+              <th scope="col" class="num oppose">Super PAC spent against</th>
+            </tr>
+          </thead>
+          <tbody id="m-totals"></tbody>
+        </table>
+      </div>
+
+      <h2 class="section-title">Every entry</h2>
+      <p class="help" id="m-items-help"></p>
+      <ol class="items" id="m-items"></ol>
+    </section>
+
+    <!-- ───────── Methodology ───────── -->
+    <section id="view-method" class="view prose" hidden>
+      <a class="back" href="#/">← All members</a>
+      <h1>How it works</h1>
+      <p>This site counts money tied to AIPAC (the American Israel Public Affairs Committee) that was reported to the Federal Election Commission and connected to each current member of Congress. It keeps the different kinds of money apart, because they aren't the same thing.</p>
+
+      <h2>What's counted</h2>
+      <dl class="defs">
+        <dt><span class="dot direct"></span>Given by AIPAC PAC</dt>
+        <dd>Contributions from AIPAC's political action committee (FEC id C00797670) to a member's campaign. AIPAC formed the PAC in late 2021, so figures start with the 2022 cycle. Federal law caps these at $5,000 per election, so they are small. Refunds are subtracted.</dd>
+        <dt><span class="dot support"></span>Super PAC spent for</dt>
+        <dd>Independent spending by United Democracy Project (FEC id C00799031), AIPAC's super PAC, to help elect the member: ads, mail, canvassing. A super PAC can't give money to a candidate or coordinate with them, so <strong>the member never received this money</strong>. It was spent on their behalf.</dd>
+        <dt><span class="dot oppose"></span>Super PAC spent against</dt>
+        <dd>Independent spending by United Democracy Project to defeat the member, usually in a primary. It's money spent <strong>against</strong> them and is never added to what they got.</dd>
+      </dl>
+
+      <h2>What's not counted yet</h2>
+      <ul>
+        <li><strong>Earmarked contributions.</strong> AIPAC also asks its members to give to chosen candidates through the PAC, which passes the money along. Those gifts count as the individual donors' contributions, are reported differently, and are often much larger than the PAC's own. Adding them is the next step.</li>
+        <li><strong>Spending through other committees.</strong> United Democracy Project has funded other PACs whose names don't mention Israel, which then spent in primaries. Tracing that takes a hand-checked list of which committees to attribute, and it comes after earmarks.</li>
+        <li><strong>Gifts from AIPAC donors acting on their own,</strong> and other pro-Israel groups. This site counts only AIPAC's own committees, and that won't change.</li>
+      </ul>
+
+      <h2>Where the numbers come from</h2>
+      <p>The FEC's bulk file of <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data" target="_blank" rel="noopener">contributions from committees to candidates and independent expenditures</a>, one per two-year cycle, matched to members through the FEC candidate ids listed by <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">the congress-legislators project</a>. A candidate can have more than one id (a House member who ran for Senate, say), and all of them are counted.</p>
+      <p>Cycles are two-year FEC reporting periods: "2026" means money reported in 2025 and 2026, whatever election it was for. Memo entries, which explain other entries, are left out so nothing is counted twice. The FEC updates this file about once a week, so the newest reports may take a few days to appear here; the date at the bottom of each page says when the data was last rebuilt.</p>
+      <p>Every entry on a member's page links to the page of the FEC filing it came from. If something looks wrong, check the filing first. Committees amend their reports, and the FEC's processed data can lag.</p>
+      <p>This is an independent project, not affiliated with AIPAC, any campaign or the FEC.</p>
+    </section>
+
+    <footer class="copyright">
+      <p id="built"></p>
+      <p>© 2026 Marc Cohen</p>
+    </footer>
+  </main>
+
+  <template id="row-tpl">
+    <tr>
+      <th scope="row"><a class="who"></a><span class="where"></span></th>
+      <td class="num direct" data-label="AIPAC PAC gave"></td>
+      <td class="num support" data-label="Super PAC for"></td>
+      <td class="num oppose" data-label="Super PAC against"></td>
+    </tr>
+  </template>
+
+  <dialog id="settings" aria-labelledby="settings-title" closedby="any">
+    <header class="dialog-head"><h2 id="settings-title">Settings</h2></header>
+    <div class="dialog-body">
+      <fieldset class="field">
+        <legend>Appearance</legend>
+        <div class="segmented" id="scheme">
+          <label><input type="radio" name="scheme" value="light dark"><span>System</span></label>
+          <label><input type="radio" name="scheme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="scheme" value="dark"><span>Dark</span></label>
+        </div>
+      </fieldset>
+    </div>
+    <form method="dialog" class="dialog-foot"><button class="primary-btn">Done</button></form>
+  </dialog>
+
+  <noscript><p class="notice">This site needs JavaScript to show the data.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "cycles": [2022, 2024, 2026],
+  "committees": [
+    {
+      "id": "C00797670",
+      "key": "pac",
+      "name": "AIPAC PAC",
+      "fecName": "American Israel Public Affairs Committee Political Action Committee",
+      "note": "AIPAC's own PAC, formed in late 2021. Gives directly to candidates, within federal limits."
+    },
+    {
+      "id": "C00799031",
+      "key": "udp",
+      "name": "United Democracy Project",
+      "fecName": "United Democracy Project ('UDP')",
+      "note": "AIPAC's super PAC. It can't give to candidates; it spends on ads and mail for or against them."
+    }
+  ]
+}

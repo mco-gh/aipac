@@ -1,0 +1,16 @@
+{
+  "id": "/aipac/",
+  "name": "AIPAC Money in Congress",
+  "short_name": "AIPAC $",
+  "description": "How much AIPAC's PAC gave each member of Congress, and how much its super PAC spent for or against them, from FEC filings.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#1f5f8b",
+  "categories": ["news", "government"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

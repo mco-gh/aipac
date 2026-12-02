@@ -1,0 +1,256 @@
+// AIPAC Money in Congress: renders data/members.json (built by build/fetch.mjs).
+
+const $ = (sel) => document.querySelector(sel);
+const KINDS = ['direct', 'support', 'oppose'];
+const SHORT_LABEL = { direct: 'AIPAC PAC gave', support: 'Super PAC for', oppose: 'Super PAC against' };
+const TERRITORIES = { DC: 'Delegate', GU: 'Delegate', VI: 'Delegate', AS: 'Delegate', MP: 'Delegate', PR: 'Resident Commissioner' };
+const PARTY_SHORT = { Democrat: 'D', Republican: 'R', Independent: 'I' };
+
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const usdShort = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+const money = (n) => (n ? usd.format(n) : '—');
+
+// ───────── Appearance ─────────
+const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+for (const input of document.querySelectorAll('#scheme input')) {
+  input.checked = input.value === schemeMeta.content;
+  input.addEventListener('change', () => {
+    schemeMeta.content = input.value;
+    try { localStorage.setItem('aipac:scheme', input.value); } catch {}
+  });
+}
+
+// ───────── Data ─────────
+const res = await fetch('./data/members.json');
+const data = await res.json();
+const members = data.members;
+const byId = new Map(members.map((m) => [m.id, m]));
+const cycles = data.cycles;
+
+const where = (m) => {
+  const party = PARTY_SHORT[m.party] ?? m.party;
+  if (m.chamber === 'Senate') return `${party}, ${m.state} · Senate`;
+  if (TERRITORIES[m.state]) return `${party}, ${m.state} · ${TERRITORIES[m.state]}`;
+  return `${party}, ${m.state}-${m.district === 0 ? 'At large' : m.district} · House`;
+};
+const cycleLabel = (c) => `${c - 1}–${String(c).slice(2)}`;
+const totalsFor = (m, cycle) => {
+  const out = { direct: 0, support: 0, oppose: 0 };
+  for (const c of cycle === 'all' ? cycles : [Number(cycle)]) {
+    const t = m.totals[c];
+    if (t) for (const k of KINDS) out[k] += t[k];
+  }
+  return out;
+};
+
+$('#built').textContent = `Data from FEC filings, rebuilt ${new Date(data.built).toLocaleDateString('en-US', { dateStyle: 'long' })}.`;
+
+// ───────── Filters ─────────
+const cycleSel = $('#cycle');
+for (const c of [...cycles].reverse()) cycleSel.add(new Option(cycleLabel(c), c));
+cycleSel.add(new Option(`All (${cycleLabel(cycles[0])} to ${cycleLabel(cycles.at(-1))})`, 'all'));
+for (const s of [...new Set(members.map((m) => m.state))].sort()) $('#state').add(new Option(s, s));
+
+const FILTERS = ['q', 'cycle', 'chamber', 'party', 'state', 'only'];
+const prefs = (() => { try { return JSON.parse(localStorage.getItem('aipac:filters')) ?? {}; } catch { return {}; } })();
+for (const id of FILTERS) {
+  const el = $(`#${id}`);
+  if (id === 'q') continue;
+  if (prefs[id] !== undefined) el.type === 'checkbox' ? (el.checked = prefs[id]) : (el.value = prefs[id]);
+}
+if (!cycleSel.value) cycleSel.value = String(cycles.at(-1));
+
+// ───────── Table ─────────
+const table = $('#members');
+const tbody = table.tBodies[0];
+const tpl = $('#row-tpl');
+const rows = new Map();   // member id → { tr, values }
+for (const m of members) {
+  const tr = tpl.content.firstElementChild.cloneNode(true);
+  const a = tr.querySelector('.who');
+  a.href = `#/m/${m.id}`;
+  a.textContent = m.name;
+  tr.querySelector('.where').textContent = where(m);
+  tbody.append(tr);
+  rows.set(m.id, { tr, m, values: null });
+}
+
+let sort = (() => { try { return JSON.parse(localStorage.getItem('aipac:sort')); } catch {} })() ?? { key: 'direct', dir: 'descending' };
+
+function render() {
+  const cycle = cycleSel.value;
+  const q = $('#q').value.trim().toLowerCase();
+  const chamber = $('#chamber').value, party = $('#party').value, state = $('#state').value, only = $('#only').checked;
+  try { localStorage.setItem('aipac:filters', JSON.stringify({ cycle, chamber, party, state, only })); } catch {}
+
+  const shown = [];
+  const sums = { direct: 0, support: 0, oppose: 0 };
+  for (const row of rows.values()) {
+    const { m, tr } = row;
+    const t = (row.values = totalsFor(m, cycle));
+    const has = t.direct || t.support || t.oppose;
+    const match = (!q || m.name.toLowerCase().includes(q) || m.state.toLowerCase() === q)
+      && (!chamber || m.chamber === chamber) && (!party || m.party === party) && (!state || m.state === state)
+      && (!only || has);
+    tr.hidden = !match;
+    for (const k of KINDS) {
+      const td = tr.querySelector(`.${k}`);
+      td.textContent = money(t[k]);
+      td.dataset.value = t[k];
+      td.classList.toggle('zero', !t[k]);
+    }
+    if (match) { shown.push(row); for (const k of KINDS) sums[k] += t[k]; }
+  }
+  applySort(false);
+
+  const n = shown.length;
+  const withMoney = shown.filter((r) => r.values.direct || r.values.support || r.values.oppose).length;
+  $('#summary').textContent = `${n} member${n === 1 ? '' : 's'} shown, ${withMoney} with AIPAC money in ${cycle === 'all' ? 'these cycles' : cycleLabel(Number(cycle))}. `
+    + `Together: ${usd.format(sums.direct)} from AIPAC PAC, ${usd.format(sums.support)} in super PAC spending for them, ${usd.format(sums.oppose)} against.`;
+  renderKinds(cycle);
+}
+
+// Overall committee totals for the cycle, to show how much reached current members.
+function renderKinds(cycle) {
+  const cs = cycle === 'all' ? cycles : [Number(cycle)];
+  const sum = (key, kind, which) => cs.reduce((s, c) => s + (data.committeeTotals[c]?.[key]?.[kind]?.[which] ?? 0), 0);
+  const cards = [
+    { kind: 'direct', all: sum('pac', 'direct', 'all'), mem: sum('pac', 'direct', 'members'), what: 'AIPAC PAC gave to candidates' },
+    { kind: 'support', all: sum('udp', 'support', 'all'), mem: sum('udp', 'support', 'members'), what: 'United Democracy Project spent to help candidates' },
+    { kind: 'oppose', all: sum('udp', 'oppose', 'all'), mem: sum('udp', 'oppose', 'members'), what: 'United Democracy Project spent to defeat candidates' },
+  ];
+  $('#kinds').replaceChildren(...cards.map(({ kind, all, mem, what }) => {
+    const div = document.createElement('div');
+    div.className = `kind ${kind}`;
+    div.innerHTML = `<p class="kind-n"></p><p class="kind-what"></p><p class="kind-mem"></p>`;
+    div.querySelector('.kind-n').textContent = usdShort.format(all);
+    div.querySelector('.kind-what').textContent = what;
+    div.querySelector('.kind-mem').textContent = `${usdShort.format(mem)} of it ${{ direct: 'went to', support: 'helped', oppose: 'targeted' }[kind]} current members`;
+    return div;
+  }));
+}
+
+function applySort(announce) {
+  for (const th of table.tHead.rows[0].cells) {
+    if (th.dataset.key === sort.key) th.setAttribute('aria-sort', sort.dir); else th.removeAttribute('aria-sort');
+  }
+  const factor = sort.dir === 'ascending' ? 1 : -1;
+  const list = [...rows.values()];
+  list.sort((a, b) => {
+    if (sort.key === 'last') return factor * (collator.compare(a.m.last, b.m.last) || collator.compare(a.m.name, b.m.name));
+    return factor * (a.values[sort.key] - b.values[sort.key]) || collator.compare(a.m.last, b.m.last);
+  });
+  const move = 'moveBefore' in Element.prototype ? (tr) => tbody.moveBefore(tr, null) : (tr) => tbody.append(tr);
+  for (const r of list) move(r.tr);
+  if (announce) {
+    const th = table.tHead.querySelector(`[data-key="${sort.key}"]`);
+    $('#sort-status').textContent = `Sorted by ${th.textContent.trim()}, ${sort.dir}`;
+  }
+}
+
+function sortBy(button) {
+  const key = button.closest('th').dataset.key;
+  // Money columns start biggest-first; names start A–Z.
+  const first = key === 'last' ? 'ascending' : 'descending';
+  sort = { key, dir: sort.key === key ? (sort.dir === 'ascending' ? 'descending' : 'ascending') : first };
+  try { localStorage.setItem('aipac:sort', JSON.stringify(sort)); } catch {}
+  applySort(true);
+}
+table.addEventListener('command', (e) => { if (e.command === '--sort') sortBy(e.source); });
+if (!('commandForElement' in HTMLButtonElement.prototype)) {
+  for (const b of table.tHead.querySelectorAll('button[command="--sort"]')) b.addEventListener('click', () => sortBy(b));
+}
+
+$('#filters').addEventListener('input', render);
+$('#filters').addEventListener('submit', (e) => e.preventDefault());
+
+// ───────── Member page ─────────
+function renderMember(m) {
+  document.title = `${m.name} · AIPAC Money in Congress`;
+  $('#m-name').textContent = m.name;
+  $('#m-meta').textContent = `${m.party} · ${where(m).split(' · ')[0].split(', ')[1]} · ${where(m).split(' · ')[1]}`;
+  const photo = $('#m-photo');
+  photo.hidden = false;
+  photo.onerror = () => { photo.hidden = true; };
+  photo.src = `https://unitedstates.github.io/images/congress/225x275/${m.id}.jpg`;
+
+  const cands = [...new Set(m.items.map((i) => i.cand))];
+  const links = $('#m-links');
+  links.replaceChildren();
+  for (const c of cands) {
+    const a = document.createElement('a');
+    a.href = `https://www.fec.gov/data/candidate/${c}/`;
+    a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = `FEC candidate ${c}`;
+    links.append(a, ' ');
+  }
+
+  const tb = $('#m-totals');
+  tb.replaceChildren();
+  for (const c of [...cycles].reverse().concat('all')) {
+    const t = totalsFor(m, c);
+    const tr = document.createElement('tr');
+    if (c === 'all') tr.className = 'sum';
+    const th = document.createElement('th');
+    th.scope = 'row';
+    th.textContent = c === 'all' ? 'All cycles' : cycleLabel(c);
+    tr.append(th, ...KINDS.map((k) => {
+      const td = document.createElement('td');
+      td.className = `num ${k}${t[k] ? '' : ' zero'}`;
+      td.dataset.label = SHORT_LABEL[k];
+      td.textContent = money(t[k]);
+      return td;
+    }));
+    tb.append(tr);
+  }
+
+  const ol = $('#m-items');
+  ol.replaceChildren();
+  $('#m-items-help').textContent = m.items.length
+    ? `${m.items.length} entr${m.items.length === 1 ? 'y' : 'ies'}, newest first. Super PAC spending is paid to the firms that made the ads or mail, so they're named below. Negative amounts are refunds or corrections.`
+    : 'No AIPAC PAC contributions or United Democracy Project spending was reported for this member.';
+  for (const i of m.items) {
+    const li = document.createElement('li');
+    li.className = `item ${i.kind}`;
+    const date = i.date ? new Date(`${i.date}T12:00`).toLocaleDateString('en-US', { dateStyle: 'medium' }) : 'No date';
+    li.innerHTML = `<span class="item-amt"></span><span class="item-body"><span class="item-what"></span><span class="item-sub"></span></span><a class="item-link" target="_blank" rel="noopener">Filing</a>`;
+    li.querySelector('.item-amt').textContent = usd.format(i.amount);
+    li.querySelector('.item-what').textContent = i.kind === 'direct'
+      ? `AIPAC PAC to ${i.payee}`
+      : `United Democracy Project ${i.kind === 'support' ? 'for' : 'against'} · paid to ${i.payee}`;
+    li.querySelector('.item-sub').textContent = `${i.filed ? 'Reported ' : ''}${date} · ${electionLabel(i.election)}`;
+    const a = li.querySelector('.item-link');
+    a.href = `https://docquery.fec.gov/cgi-bin/fecimg/?${i.image}`;
+    a.setAttribute('aria-label', `FEC filing for ${usd.format(i.amount)} on ${date}`);
+    ol.append(li);
+  }
+}
+
+const electionLabel = (pgi) => {
+  const kind = { P: 'primary', G: 'general', R: 'runoff', S: 'special', C: 'convention', O: 'other' }[pgi?.[0]] ?? 'election';
+  const year = pgi?.slice(1, 5);
+  return year ? `${year} ${kind}` : kind;
+};
+
+// ───────── Routing ─────────
+function route() {
+  const hash = location.hash.replace(/^#\/?/, '');
+  const [page, id] = hash.split('/');
+  for (const v of document.querySelectorAll('.view')) v.hidden = true;
+  if (page === 'm' && byId.has(id)) {
+    renderMember(byId.get(id));
+    $('#view-member').hidden = false;
+    scrollTo(0, 0);
+  } else if (page === 'method') {
+    document.title = 'How it works · AIPAC Money in Congress';
+    $('#view-method').hidden = false;
+    scrollTo(0, 0);
+  } else {
+    document.title = 'AIPAC Money in Congress';
+    $('#view-list').hidden = false;
+  }
+}
+addEventListener('hashchange', route);
+render();
+route();

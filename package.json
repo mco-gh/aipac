@@ -1,0 +1,8 @@
+{
+  "name": "aipac",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node build/fetch.mjs"
+  }
+}
