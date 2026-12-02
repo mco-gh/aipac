@@ -181,7 +181,14 @@
 
       <h2>Where the numbers come from</h2>
       <p>The FEC's bulk file of <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data" target="_blank" rel="noopener">contributions from committees to candidates and independent expenditures</a>, one per two-year cycle, plus AIPAC PAC's and United Democracy Project's own electronic reports for earmarks and transfers to other committees (the bulk file leaves those lines out), the FEC's committee-to-committee and PAC summary files for tracing money through other committees, matched to members through the FEC candidate ids listed by <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">the congress-legislators project</a>. A candidate can have more than one id (a House member who ran for Senate, say), and all of them are counted.</p>
-      <p>Cycles are two-year FEC reporting periods: "2025–26" means money reported in 2025 and 2026, whatever election it was for. Memo entries, which explain other entries, are left out so nothing is counted twice. The FEC updates this file about once a week, so the newest reports may take a few days to appear here; this site checks for new filings every night, and the date at the bottom of each page says when the numbers last changed.</p>
+      <p>Cycles are two-year FEC reporting periods: "2025–26" means money reported in 2025 and 2026, whatever election it was for. Memo entries, which explain other entries, are left out so nothing is counted twice.</p>
+      <h2>How current the numbers are</h2>
+      <p>The site checks for new filings every night at 09:17 UTC and rebuilds itself when anything has changed. The date at the bottom of each page says when the numbers last changed. Different kinds of money arrive at different speeds:</p>
+      <ul>
+        <li><strong>Earmarked gifts and UDP's payments to other PACs</strong> come straight from AIPAC PAC's and UDP's own reports, so a new report appears here the night after it's filed.</li>
+        <li><strong>AIPAC PAC's own contributions and UDP's spending for or against members</strong> come from the FEC's processed bulk files, which can take a few days to catch up with a new report.</li>
+        <li><strong>Both committees report monthly,</strong> usually by the 20th of the following month, with extra reports just before and after a general election. So most numbers change about once a month, not every night.</li>
+      </ul>
       <p>Every entry on a member's page links to the page of the FEC filing it came from. If something looks wrong, check the filing first. Committees amend their reports, and the FEC's processed data can lag.</p>
       <p>This is an independent project, not affiliated with AIPAC, any campaign or the FEC.</p>
     </section>
