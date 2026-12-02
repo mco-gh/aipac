@@ -48,7 +48,7 @@
       <div class="kinds" id="kinds"></div>
 
       <aside class="notice">
-        <strong>Not counted yet:</strong> contributions AIPAC collects from its members and passes on to candidates ("earmarked" money). For many members that's the largest amount. It will be added next, along with spending routed through other PACs. <a href="#/method">Why</a>
+        <strong>Not counted yet:</strong> super PAC money that United Democracy Project routed through other committees, whose names don't mention Israel. <a href="#/method">Why</a>
       </aside>
 
       <form class="filters" id="filters" role="search">
@@ -93,6 +93,7 @@
             <tr>
               <th scope="col" data-type="text" data-key="last"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Member<span class="arrow" aria-hidden="true"></span></button></th>
               <th scope="col" class="num direct" data-type="number" data-key="direct"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Given by AIPAC PAC<span class="arrow" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num earmark" data-type="number" data-key="earmark"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Earmarked via AIPAC<span class="arrow" aria-hidden="true"></span></button></th>
               <th scope="col" class="num support" data-type="number" data-key="support"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Super PAC spent for<span class="arrow" aria-hidden="true"></span></button></th>
               <th scope="col" class="num oppose" data-type="number" data-key="oppose"><button type="button" commandfor="members" command="--sort" aria-description="Sortable">Super PAC spent against<span class="arrow" aria-hidden="true"></span></button></th>
             </tr>
@@ -123,6 +124,7 @@
             <tr>
               <th scope="col">Cycle</th>
               <th scope="col" class="num direct">Given by AIPAC PAC</th>
+              <th scope="col" class="num earmark">Earmarked via AIPAC</th>
               <th scope="col" class="num support">Super PAC spent for</th>
               <th scope="col" class="num oppose">Super PAC spent against</th>
             </tr>
@@ -146,6 +148,8 @@
       <dl class="defs">
         <dt><span class="dot direct"></span>Given by AIPAC PAC</dt>
         <dd>Contributions from AIPAC's political action committee (FEC id C00797670) to a member's campaign. AIPAC formed the PAC in late 2021, so figures start with the 2022 cycle. Federal law caps these at $5,000 per election, so they are small. Refunds are subtracted.</dd>
+        <dt><span class="dot earmark"></span>Earmarked via AIPAC</dt>
+        <dd>Contributions from individual donors that AIPAC PAC collected and passed on to a candidate the donor chose, usually at AIPAC's urging. The money is the donors' own, so it counts toward their personal limits, not the PAC's, and that's why it can be far larger than the PAC's own gifts. AIPAC PAC reports each one it forwards as a line 23 entry ("Earmark of …") in its monthly reports; this site adds those up for each member, using the latest version of each report. Voided or refunded earmarks are subtracted. Donors' names are public in those reports but aren't shown here.</dd>
         <dt><span class="dot support"></span>Super PAC spent for</dt>
         <dd>Independent spending by United Democracy Project (FEC id C00799031), AIPAC's super PAC, to help elect the member: ads, mail, canvassing. A super PAC can't give money to a candidate or coordinate with them, so <strong>the member never received this money</strong>. It was spent on their behalf.</dd>
         <dt><span class="dot oppose"></span>Super PAC spent against</dt>
@@ -154,14 +158,13 @@
 
       <h2>What's not counted yet</h2>
       <ul>
-        <li><strong>Earmarked contributions.</strong> AIPAC also asks its members to give to chosen candidates through the PAC, which passes the money along. Those gifts count as the individual donors' contributions, are reported differently, and are often much larger than the PAC's own. Adding them is the next step.</li>
-        <li><strong>Spending through other committees.</strong> United Democracy Project has funded other PACs whose names don't mention Israel, which then spent in primaries. Tracing that takes a hand-checked list of which committees to attribute, and it comes after earmarks.</li>
+        <li><strong>Spending through other committees.</strong> United Democracy Project has funded other PACs whose names don't mention Israel, which then spent in primaries. Tracing that takes a hand-checked list of which committees to attribute, and it's the next step.</li>
         <li><strong>Gifts from AIPAC donors acting on their own,</strong> and other pro-Israel groups. This site counts only AIPAC's own committees, and that won't change.</li>
       </ul>
 
       <h2>Where the numbers come from</h2>
-      <p>The FEC's bulk file of <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data" target="_blank" rel="noopener">contributions from committees to candidates and independent expenditures</a>, one per two-year cycle, matched to members through the FEC candidate ids listed by <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">the congress-legislators project</a>. A candidate can have more than one id (a House member who ran for Senate, say), and all of them are counted.</p>
-      <p>Cycles are two-year FEC reporting periods: "2026" means money reported in 2025 and 2026, whatever election it was for. Memo entries, which explain other entries, are left out so nothing is counted twice. The FEC updates this file about once a week, so the newest reports may take a few days to appear here; the date at the bottom of each page says when the data was last rebuilt.</p>
+      <p>The FEC's bulk file of <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data" target="_blank" rel="noopener">contributions from committees to candidates and independent expenditures</a>, one per two-year cycle, plus AIPAC PAC's own electronic reports for earmarks (the bulk file leaves those lines out), matched to members through the FEC candidate ids listed by <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">the congress-legislators project</a>. A candidate can have more than one id (a House member who ran for Senate, say), and all of them are counted.</p>
+      <p>Cycles are two-year FEC reporting periods: "2025–26" means money reported in 2025 and 2026, whatever election it was for. Memo entries, which explain other entries, are left out so nothing is counted twice. The FEC updates this file about once a week, so the newest reports may take a few days to appear here; the date at the bottom of each page says when the data was last rebuilt.</p>
       <p>Every entry on a member's page links to the page of the FEC filing it came from. If something looks wrong, check the filing first. Committees amend their reports, and the FEC's processed data can lag.</p>
       <p>This is an independent project, not affiliated with AIPAC, any campaign or the FEC.</p>
     </section>
@@ -176,6 +179,7 @@
     <tr>
       <th scope="row"><a class="who"></a><span class="where"></span></th>
       <td class="num direct" data-label="AIPAC PAC gave"></td>
+      <td class="num earmark" data-label="Earmarked via AIPAC"></td>
       <td class="num support" data-label="Super PAC for"></td>
       <td class="num oppose" data-label="Super PAC against"></td>
     </tr>

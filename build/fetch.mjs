@@ -73,7 +73,9 @@ function dateOf(r) {
   return { date: null, filed: false };
 }
 
-const titleCase = (s) => s.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase())
+const emptyTotals = () => ({ direct: 0, earmark: 0, support: 0, oppose: 0 });
+
+const titleCase =(s) => s.toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase())
   .replace(/\b(Llc|Inc|Pac|Ii|Iii|Iv|Usa)\b/g, (m) => m.toUpperCase())
   .replace(/\bMc([a-z])/g, (_, c) => `Mc${c.toUpperCase()}`);
 
@@ -129,7 +131,7 @@ for (const cycle of config.cycles) {
     if (!m) continue;
     if (!amount) continue;   // zero-dollar lines (e.g. a corrected entry) add nothing
     ct.members += amount;
-    const t = (m.totals[cycle] ??= { direct: 0, support: 0, oppose: 0 });
+    const t = (m.totals[cycle] ??= emptyTotals());
     t[kind] += amount;
     const { date, filed } = dateOf(r);
     m.items.push({
@@ -145,6 +147,103 @@ for (const cycle of config.cycles) {
   }
 }
 
+// ───────── Earmarks (phase 2) ─────────
+// AIPAC PAC acts as a conduit: donors give through it, earmarked for a candidate, and it
+// forwards each gift. Every forward is a line-23 Schedule B entry in AIPAC PAC's own
+// reports ("Earmark of <donor>"), naming the candidate it went to. The bulk files don't
+// carry these lines, so read AIPAC PAC's raw electronic filings (.fec) instead, using
+// the latest version of each report. Donor names are never kept: only totals per member
+// per report.
+const pac = config.committees.find((c) => c.key === 'pac');
+const earmarkStats = {};   // cycle → { lines, all, members, unmatched, ownLines, own }
+
+async function fecApi(path) {
+  const key = process.env.FEC_API_KEY ?? 'DEMO_KEY';
+  const res = await fetch(`https://api.open.fec.gov/v1${path}${path.includes('?') ? '&' : '?'}api_key=${key}`);
+  if (!res.ok) throw new Error(`FEC API ${path}: HTTP ${res.status}`);
+  return res.json();
+}
+
+// Report filings: one call, cached for the day so reruns don't spend the API's rate limit.
+const filingsFile = join(CACHE, `filings-${pac.id}.json`);
+let filings;
+const today = new Date().toISOString().slice(0, 10);
+try {
+  const cached = JSON.parse(await readFile(filingsFile, 'utf8'));
+  if (!fresh && cached.day === today) filings = cached.filings;
+} catch {}
+if (!filings) {
+  console.log('AIPAC PAC report list');
+  filings = [];
+  for (let page = 1; ; page++) {
+    const d = await fecApi(`/filings/?committee_id=${pac.id}&form_type=F3X&per_page=100&page=${page}&sort=-receipt_date`);
+    filings.push(...d.results.map((f) => ({
+      file: f.file_number, report: f.report_type, cycle: f.cycle, mostRecent: f.most_recent,
+      start: f.coverage_start_date?.slice(0, 10), end: f.coverage_end_date?.slice(0, 10), url: f.fec_url,
+    })));
+    if (page >= d.pagination.pages) break;
+  }
+  await writeFile(filingsFile, JSON.stringify({ day: today, filings }));
+}
+const reports = filings.filter((f) => f.mostRecent && config.cycles.includes(f.cycle) && f.url);
+
+// Candidate committee → candidate, for the rare line with no candidate id.
+const cmteCand = new Map();
+for (const cycle of config.cycles) {
+  const zip = await download(`https://www.fec.gov/files/bulk-downloads/${cycle}/ccl${String(cycle).slice(2)}.zip`, join(CACHE, `ccl-${cycle}.zip`));
+  const text = await new Promise((resolve, reject) => {
+    const p = spawn('unzip', ['-p', zip]); let s = '';
+    p.stdout.on('data', (b) => { s += b; }); p.on('close', () => resolve(s)); p.on('error', reject);
+  });
+  for (const line of text.split('\n')) {
+    const [cand, , , cmte] = line.split('|');
+    if (cand && cmte) cmteCand.set(cmte, cand);
+  }
+}
+
+// SB23 field positions (FEC electronic format 8.x).
+const SB = { tranId: 2, election: 17, date: 19, amount: 20, purpose: 22, benCmte: 24, benCmteName: 25, benCand: 26, memoCode: 41, memoText: 42 };
+
+console.log(`Earmarks: ${reports.length} AIPAC PAC reports`);
+for (const f of reports) {
+  // A filing number's contents never change, so a cached copy is always good.
+  const file = await download(f.url, join(CACHE, `fec-${f.file}.fec`));
+  const text = await readFile(file, 'latin1');
+  const st = (earmarkStats[f.cycle] ??= { lines: 0, all: 0, members: 0, unmatched: 0, ownLines: 0, own: 0 });
+  const perMember = new Map();   // member → { amount, gifts, cand }
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.startsWith('SB23')) continue;
+    const r = line.split('\x1c');
+    if (r[SB.memoCode] === 'X') continue;
+    const amount = Number(r[SB.amount]);
+    if (!Number.isFinite(amount)) throw new Error(`${f.file}: bad amount in ${r[SB.tranId]}`);
+    if (!/earmark/i.test(`${r[SB.purpose]} ${r[SB.memoText]}`)) { st.ownLines++; st.own += amount; continue; }
+    st.lines++; st.all += amount;
+    const cand = r[SB.benCand] || cmteCand.get(r[SB.benCmte]);
+    const m = byCand.get(cand);
+    if (!m) { if (!cand) st.unmatched++; continue; }
+    st.members += amount;
+    const pm = perMember.get(m) ?? { amount: 0, gifts: 0, cand, cmte: r[SB.benCmte], payee: r[SB.benCmteName] };
+    pm.amount += amount;
+    if (amount > 0) pm.gifts++;
+    perMember.set(m, pm);
+  }
+  for (const [m, pm] of perMember) {
+    if (!pm.amount) continue;
+    (m.totals[f.cycle] ??= emptyTotals()).earmark += pm.amount;
+    m.items.push({
+      cycle: f.cycle, kind: 'earmark', by: 'pac', amount: Math.round(pm.amount * 100) / 100,
+      gifts: pm.gifts, date: f.end, report: f.report, start: f.start,
+      payee: titleCase(pm.payee), file: String(f.file), cand: pm.cand, cmte: pm.cmte,
+    });
+  }
+}
+for (const cycle of config.cycles) {
+  const s = earmarkStats[cycle];
+  if (s) ((committeeTotals[cycle].pac ??= {}).earmark = { all: s.all, members: s.members });
+}
+
+for (const m of members) for (const t of Object.values(m.totals)) for (const k in t) t[k] = Math.round(t[k] * 100) / 100;
 for (const m of members) {
   m.items.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || b.amount - a.amount);
   delete m.fec;
@@ -167,4 +266,7 @@ for (const cycle of config.cycles) {
   const fmt = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
   console.log(`${cycle}: PAC direct ${fmt(c.pac?.direct?.all ?? 0)} (${fmt(c.pac?.direct?.members ?? 0)} to current members); ` +
     `UDP for ${fmt(c.udp?.support?.all ?? 0)}, against ${fmt(c.udp?.oppose?.all ?? 0)}`);
+  const s = earmarkStats[cycle];
+  if (s) console.log(`  earmarks: ${s.lines} lines, ${fmt(s.all)} (${fmt(s.members)} to current members, ${s.unmatched} with no candidate); ` +
+    `PAC's own line-23 gifts in raw filings: ${s.ownLines} lines, ${fmt(s.own)}`);
 }

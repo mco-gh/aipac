@@ -9,19 +9,20 @@
   --accent-l: #1f5f8b;    --accent-d: #7cc0f0;
   --on-accent-l: #ffffff; --on-accent-d: #0b1d2a;
   --direct-l: #0f7a5c;    --direct-d: #4fd1a5;
+  --earmark-l: #0b6f86;   --earmark-d: #62c9e0;
   --support-l: #5b4bc4;   --support-d: #a99cf5;
   --oppose-l: #b5481c;    --oppose-d: #f39a6b;
 
   --bg: var(--bg-l); --surface: var(--surface-l); --sunken: var(--sunken-l);
   --text: var(--text-l); --muted: var(--muted-l); --border: var(--border-l);
   --accent: var(--accent-l); --on-accent: var(--on-accent-l);
-  --direct: var(--direct-l); --support: var(--support-l); --oppose: var(--oppose-l);
+  --direct: var(--direct-l); --earmark: var(--earmark-l); --support: var(--support-l); --oppose: var(--oppose-l);
 
   @media (prefers-color-scheme: dark) {
     --bg: var(--bg-d); --surface: var(--surface-d); --sunken: var(--sunken-d);
     --text: var(--text-d); --muted: var(--muted-d); --border: var(--border-d);
     --accent: var(--accent-d); --on-accent: var(--on-accent-d);
-    --direct: var(--direct-d); --support: var(--support-d); --oppose: var(--oppose-d);
+    --direct: var(--direct-d); --earmark: var(--earmark-d); --support: var(--support-d); --oppose: var(--oppose-d);
   }
   /* The scheme picker writes the <meta>; map it back so the cascade follows it. */
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -29,14 +30,14 @@
     --bg: var(--bg-d); --surface: var(--surface-d); --sunken: var(--sunken-d);
     --text: var(--text-d); --muted: var(--muted-d); --border: var(--border-d);
     --accent: var(--accent-d); --on-accent: var(--on-accent-d);
-    --direct: var(--direct-d); --support: var(--support-d); --oppose: var(--oppose-d);
+    --direct: var(--direct-d); --earmark: var(--earmark-d); --support: var(--support-d); --oppose: var(--oppose-d);
   }
   &:has(> head > meta[name="color-scheme"][content="light"]) {
     color-scheme: light;
     --bg: var(--bg-l); --surface: var(--surface-l); --sunken: var(--sunken-l);
     --text: var(--text-l); --muted: var(--muted-l); --border: var(--border-l);
     --accent: var(--accent-l); --on-accent: var(--on-accent-l);
-    --direct: var(--direct-l); --support: var(--support-l); --oppose: var(--oppose-l);
+    --direct: var(--direct-l); --earmark: var(--earmark-l); --support: var(--support-l); --oppose: var(--oppose-l);
   }
 
   --radius: 14px;
@@ -93,7 +94,7 @@ main { max-inline-size: 72rem; margin-inline: auto; padding: 0.5rem max(1.1rem, 
 /* Overall totals */
 .kinds { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
 .kind { background: var(--surface); border: 1px solid var(--border); border-block-start: 4px solid var(--c); border-radius: var(--radius); padding: 0.9rem 1rem; display: grid; gap: 0.15rem; }
-.kind.direct { --c: var(--direct); } .kind.support { --c: var(--support); } .kind.oppose { --c: var(--oppose); }
+.kind.direct { --c: var(--direct); } .kind.earmark { --c: var(--earmark); } .kind.support { --c: var(--support); } .kind.oppose { --c: var(--oppose); }
 .kind-n { font: 700 1.9rem/1.1 var(--serif); color: var(--c); font-variant-numeric: tabular-nums; }
 .kind-what { font-weight: 600; }
 .kind-mem { color: var(--muted); font-size: 0.88rem; }
@@ -131,6 +132,7 @@ th[aria-sort="ascending"] .arrow::after { content: "▲"; }
 th[aria-sort="descending"] .arrow::after { content: "▼"; }
 th[aria-sort] { color: var(--text); }
 th.direct, td.direct { --c: var(--direct); }
+th.earmark, td.earmark { --c: var(--earmark); }
 th.support, td.support { --c: var(--support); }
 th.oppose, td.oppose { --c: var(--oppose); }
 thead th.num { box-shadow: inset 0 -3px 0 var(--c); }
@@ -147,7 +149,7 @@ tr.sum > * { font-weight: 700; background: var(--sunken); }
 @container (width < 34rem) {
   .stack thead { display: none; }
   .stack, .stack tbody, .stack tr, .stack th, .stack td { display: block; }
-  .stack tr { display: grid; grid-template-columns: repeat(3, 1fr); border-block-end: 1px solid var(--border); padding: 0.6rem 0.4rem; }
+  .stack tr { display: grid; grid-template-columns: repeat(2, 1fr); border-block-end: 1px solid var(--border); padding: 0.6rem 0.4rem; }
   .stack tbody tr:last-child { border-block-end: 0; }
   .stack th, .stack td { border: 0; padding: 0.2rem 0.5rem; background: none; }
   .stack tbody th { grid-column: 1 / -1; }
@@ -166,7 +168,7 @@ tr.sum > * { font-weight: 700; background: var(--sunken); }
 .items { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .item { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: 0.3rem 1rem; align-items: center; padding: 0.6rem 1rem; border-block-end: 1px solid var(--border); border-inline-start: 4px solid var(--c); }
 .item:last-child { border-block-end: 0; }
-.item.direct { --c: var(--direct); } .item.support { --c: var(--support); } .item.oppose { --c: var(--oppose); }
+.item.direct { --c: var(--direct); } .item.earmark { --c: var(--earmark); } .item.support { --c: var(--support); } .item.oppose { --c: var(--oppose); }
 .item-amt { font-weight: 700; color: var(--c); text-align: end; font-variant-numeric: tabular-nums; }
 .item-body { display: grid; min-inline-size: 0; }
 .item-sub { color: var(--muted); font-size: 0.85rem; }
@@ -185,7 +187,7 @@ tr.sum > * { font-weight: 700; background: var(--sunken); }
 .defs dt { font-weight: 700; display: flex; align-items: center; gap: 0.5rem; margin-block-start: 0.6rem; }
 .defs dd { margin: 0; }
 .dot { inline-size: 0.8rem; block-size: 0.8rem; border-radius: 50%; background: var(--c); }
-.dot.direct { --c: var(--direct); } .dot.support { --c: var(--support); } .dot.oppose { --c: var(--oppose); }
+.dot.direct { --c: var(--direct); } .dot.earmark { --c: var(--earmark); } .dot.support { --c: var(--support); } .dot.oppose { --c: var(--oppose); }
 
 .copyright { margin-block-start: 2.5rem; color: var(--muted); font-size: 0.85rem; text-align: center; display: grid; gap: 0.2rem; }
 

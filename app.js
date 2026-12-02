@@ -1,8 +1,9 @@
 // AIPAC Money in Congress: renders data/members.json (built by build/fetch.mjs).
 
 const $ = (sel) => document.querySelector(sel);
-const KINDS = ['direct', 'support', 'oppose'];
-const SHORT_LABEL = { direct: 'AIPAC PAC gave', support: 'Super PAC for', oppose: 'Super PAC against' };
+const KINDS = ['direct', 'earmark', 'support', 'oppose'];
+const SHORT_LABEL = { direct: 'AIPAC PAC gave', earmark: 'Earmarked via AIPAC', support: 'Super PAC for', oppose: 'Super PAC against' };
+const hasMoney = (t) => KINDS.some((k) => t[k]);
 const TERRITORIES = { DC: 'Delegate', GU: 'Delegate', VI: 'Delegate', AS: 'Delegate', MP: 'Delegate', PR: 'Resident Commissioner' };
 const PARTY_SHORT = { Democrat: 'D', Republican: 'R', Independent: 'I' };
 
@@ -36,11 +37,12 @@ const where = (m) => {
 };
 const cycleLabel = (c) => `${c - 1}–${String(c).slice(2)}`;
 const totalsFor = (m, cycle) => {
-  const out = { direct: 0, support: 0, oppose: 0 };
+  const out = Object.fromEntries(KINDS.map((k) => [k, 0]));
   for (const c of cycle === 'all' ? cycles : [Number(cycle)]) {
     const t = m.totals[c];
-    if (t) for (const k of KINDS) out[k] += t[k];
+    if (t) for (const k of KINDS) out[k] += t[k] ?? 0;
   }
+  for (const k of KINDS) out[k] = Math.round(out[k] * 100) / 100;
   return out;
 };
 
@@ -76,7 +78,7 @@ for (const m of members) {
   rows.set(m.id, { tr, m, values: null });
 }
 
-let sort = (() => { try { return JSON.parse(localStorage.getItem('aipac:sort')); } catch {} })() ?? { key: 'direct', dir: 'descending' };
+let sort = (() => { try { return JSON.parse(localStorage.getItem('aipac:sort')); } catch {} })() ?? { key: 'earmark', dir: 'descending' };
 
 function render() {
   const cycle = cycleSel.value;
@@ -85,11 +87,11 @@ function render() {
   try { localStorage.setItem('aipac:filters', JSON.stringify({ cycle, chamber, party, state, only })); } catch {}
 
   const shown = [];
-  const sums = { direct: 0, support: 0, oppose: 0 };
+  const sums = Object.fromEntries(KINDS.map((k) => [k, 0]));
   for (const row of rows.values()) {
     const { m, tr } = row;
     const t = (row.values = totalsFor(m, cycle));
-    const has = t.direct || t.support || t.oppose;
+    const has = hasMoney(t);
     const match = (!q || m.name.toLowerCase().includes(q) || m.state.toLowerCase() === q)
       && (!chamber || m.chamber === chamber) && (!party || m.party === party) && (!state || m.state === state)
       && (!only || has);
@@ -105,9 +107,10 @@ function render() {
   applySort(false);
 
   const n = shown.length;
-  const withMoney = shown.filter((r) => r.values.direct || r.values.support || r.values.oppose).length;
+  const withMoney = shown.filter((r) => hasMoney(r.values)).length;
   $('#summary').textContent = `${n} member${n === 1 ? '' : 's'} shown, ${withMoney} with AIPAC money in ${cycle === 'all' ? 'these cycles' : cycleLabel(Number(cycle))}. `
-    + `Together: ${usd.format(sums.direct)} from AIPAC PAC, ${usd.format(sums.support)} in super PAC spending for them, ${usd.format(sums.oppose)} against.`;
+    + `Together: ${usd.format(sums.direct)} from AIPAC PAC, ${usd.format(sums.earmark)} earmarked through it, `
+    + `${usd.format(sums.support)} in super PAC spending for them, ${usd.format(sums.oppose)} against.`;
   renderKinds(cycle);
 }
 
@@ -117,6 +120,7 @@ function renderKinds(cycle) {
   const sum = (key, kind, which) => cs.reduce((s, c) => s + (data.committeeTotals[c]?.[key]?.[kind]?.[which] ?? 0), 0);
   const cards = [
     { kind: 'direct', all: sum('pac', 'direct', 'all'), mem: sum('pac', 'direct', 'members'), what: 'AIPAC PAC gave to candidates' },
+    { kind: 'earmark', all: sum('pac', 'earmark', 'all'), mem: sum('pac', 'earmark', 'members'), what: 'AIPAC donors gave through AIPAC PAC' },
     { kind: 'support', all: sum('udp', 'support', 'all'), mem: sum('udp', 'support', 'members'), what: 'United Democracy Project spent to help candidates' },
     { kind: 'oppose', all: sum('udp', 'oppose', 'all'), mem: sum('udp', 'oppose', 'members'), what: 'United Democracy Project spent to defeat candidates' },
   ];
@@ -126,7 +130,7 @@ function renderKinds(cycle) {
     div.innerHTML = `<p class="kind-n"></p><p class="kind-what"></p><p class="kind-mem"></p>`;
     div.querySelector('.kind-n').textContent = usdShort.format(all);
     div.querySelector('.kind-what').textContent = what;
-    div.querySelector('.kind-mem').textContent = `${usdShort.format(mem)} of it ${{ direct: 'went to', support: 'helped', oppose: 'targeted' }[kind]} current members`;
+    div.querySelector('.kind-mem').textContent = `${usdShort.format(mem)} of it ${{ direct: 'went to', earmark: 'went to', support: 'helped', oppose: 'targeted' }[kind]} current members`;
     return div;
   }));
 }
@@ -185,6 +189,16 @@ function renderMember(m) {
     a.textContent = `FEC candidate ${c}`;
     links.append(a, ' ');
   }
+  // FEC.gov lists AIPAC PAC's forwarded earmarks per recipient committee and cycle.
+  const earmarkSets = new Map();
+  for (const i of m.items) if (i.kind === 'earmark' && i.cmte) earmarkSets.set(`${i.cycle}:${i.cmte}`, i);
+  for (const i of [...earmarkSets.values()].sort((a, b) => b.cycle - a.cycle)) {
+    const a = document.createElement('a');
+    a.href = `https://www.fec.gov/data/disbursements/?data_type=processed&committee_id=C00797670&recipient_name=${i.cmte}&two_year_transaction_period=${i.cycle}&line_number=F3X-23`;
+    a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = `Earmarks on FEC.gov, ${cycleLabel(i.cycle)}`;
+    links.append(a, ' ');
+  }
 
   const tb = $('#m-totals');
   tb.replaceChildren();
@@ -208,24 +222,40 @@ function renderMember(m) {
   const ol = $('#m-items');
   ol.replaceChildren();
   $('#m-items-help').textContent = m.items.length
-    ? `${m.items.length} entr${m.items.length === 1 ? 'y' : 'ies'}, newest first. Super PAC spending is paid to the firms that made the ads or mail, so they're named below. Negative amounts are refunds or corrections.`
-    : 'No AIPAC PAC contributions or United Democracy Project spending was reported for this member.';
+    ? `${m.items.length} entr${m.items.length === 1 ? 'y' : 'ies'}, newest first. Earmarked gifts are totaled per AIPAC PAC report; donors aren't named here. Super PAC spending is paid to the firms that made the ads or mail, so they're named. Negative amounts are refunds or corrections.`
+    : 'No AIPAC PAC contributions, earmarks or United Democracy Project spending was reported for this member.';
   for (const i of m.items) {
     const li = document.createElement('li');
     li.className = `item ${i.kind}`;
     const date = i.date ? new Date(`${i.date}T12:00`).toLocaleDateString('en-US', { dateStyle: 'medium' }) : 'No date';
     li.innerHTML = `<span class="item-amt"></span><span class="item-body"><span class="item-what"></span><span class="item-sub"></span></span><a class="item-link" target="_blank" rel="noopener">Filing</a>`;
     li.querySelector('.item-amt').textContent = usd.format(i.amount);
-    li.querySelector('.item-what').textContent = i.kind === 'direct'
-      ? `AIPAC PAC to ${i.payee}`
-      : `United Democracy Project ${i.kind === 'support' ? 'for' : 'against'} · paid to ${i.payee}`;
-    li.querySelector('.item-sub').textContent = `${i.filed ? 'Reported ' : ''}${date} · ${electionLabel(i.election)}`;
     const a = li.querySelector('.item-link');
-    a.href = `https://docquery.fec.gov/cgi-bin/fecimg/?${i.image}`;
-    a.setAttribute('aria-label', `FEC filing for ${usd.format(i.amount)} on ${date}`);
+    if (i.kind === 'earmark') {
+      li.querySelector('.item-what').textContent = `${i.gifts} earmarked gift${i.gifts === 1 ? '' : 's'} passed on by AIPAC PAC to ${i.payee}`;
+      li.querySelector('.item-sub').textContent = `${reportLabel(i)} report`;
+      a.href = `https://docquery.fec.gov/cgi-bin/forms/C00797670/${i.file}/sb/23`;
+      a.setAttribute('aria-label', `AIPAC PAC's ${reportLabel(i)} report`);
+    } else {
+      li.querySelector('.item-what').textContent = i.kind === 'direct'
+        ? `AIPAC PAC to ${i.payee}`
+        : `United Democracy Project ${i.kind === 'support' ? 'for' : 'against'} · paid to ${i.payee}`;
+      li.querySelector('.item-sub').textContent = `${i.filed ? 'Reported ' : ''}${date} · ${electionLabel(i.election)}`;
+      a.href = `https://docquery.fec.gov/cgi-bin/fecimg/?${i.image}`;
+      a.setAttribute('aria-label', `FEC filing for ${usd.format(i.amount)} on ${date}`);
+    }
     ol.append(li);
   }
 }
+
+// "Sep 1–30, 2026", "Dec 2025", etc. for an AIPAC PAC report's coverage period.
+const reportLabel = (i) => {
+  const s = new Date(`${i.start}T12:00`), e = new Date(`${i.date}T12:00`);
+  const mon = (d) => d.toLocaleDateString('en-US', { month: 'short' });
+  if (!i.start) return e.toLocaleDateString('en-US', { dateStyle: 'medium' });
+  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) return `${mon(s)} ${s.getDate()}–${e.getDate()}, ${e.getFullYear()}`;
+  return `${mon(s)} ${s.getDate()}${s.getFullYear() !== e.getFullYear() ? `, ${s.getFullYear()}` : ''} – ${mon(e)} ${e.getDate()}, ${e.getFullYear()}`;
+};
 
 const electionLabel = (pgi) => {
   const kind = { P: 'primary', G: 'general', R: 'runoff', S: 'special', C: 'convention', O: 'other' }[pgi?.[0]] ?? 'election';

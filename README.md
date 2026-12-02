@@ -14,20 +14,26 @@ node build/fetch.mjs --fresh   # downloads everything again
 Needs Node 20+ and `unzip`. No API key. Committees and cycles are in `build/config.json`.
 
 Sources: the FEC's per-cycle "contributions from committees to candidates & independent
-expenditures" bulk file (`pas2`), and `unitedstates/congress-legislators` for members and
-their FEC candidate ids.
+expenditures" bulk file (`pas2`); AIPAC PAC's raw electronic reports (`.fec`, latest version
+of each, listed with one OpenFEC API call; set `FEC_API_KEY` to use your own key instead of
+`DEMO_KEY`); the committee–candidate linkage file (`ccl`); and `unitedstates/congress-legislators`
+for members and their FEC candidate ids. The first run downloads about 150 MB into
+`build/.cache`; later runs only fetch new reports.
 
-## What's counted (phase 1)
+## What's counted
 
 | Kind | Rows |
 |---|---|
 | Given by AIPAC PAC | C00797670, types 24K/24Z, excluding memo entries and earmark lines |
+| Earmarked via AIPAC | AIPAC PAC's raw reports: Schedule B line 23 lines whose purpose or memo says "Earmark", net of voids, totaled per member per report |
 | Super PAC spent for | C00799031, type 24E |
 | Super PAC spent against | C00799031, type 24A |
 
-Earmark lines ("EARMARK OF …" in the memo text) are left out: they're individual donors'
-money, mostly voids and refunds in this file, and they carry donor names. Earmarks are
-phase 2; spending routed through other PACs is phase 3.
+The bulk `pas2` file holds only a few earmark lines (mostly voids), so earmarks come from
+the raw reports instead, and the `pas2` ones are skipped to avoid double counting. Donor
+names are never stored. Checks: 2023–24 earmarks ($50.2M) plus the PAC's own gifts come to
+about $53.7M, in line with what AIPAC said it gave that cycle; 2025–26 through July is
+close to Sludge's August 2026 figure. Spending routed through other PACs is phase 3.
 
 Figures are shown as filed. Some filings contain errors (for example UDP's July 2024
 report lists $84,325 against George Latimer, whom it supported); the site links every
