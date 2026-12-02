@@ -11,7 +11,7 @@ node build/fetch.mjs           # reuses downloads in build/.cache
 node build/fetch.mjs --fresh   # downloads everything again
 ```
 
-Needs Node 20+ and `unzip`. No API key. Committees and cycles are in `build/config.json`.
+Needs Node 20+ and `unzip`. Committees and cycles are in `build/config.json`.
 
 Sources: the FEC's per-cycle "contributions from committees to candidates & independent
 expenditures" bulk file (`pas2`); AIPAC PAC's raw electronic reports (`.fec`, latest version
@@ -28,12 +28,27 @@ for members and their FEC candidate ids. The first run downloads about 150 MB in
 | Earmarked via AIPAC | AIPAC PAC's raw reports: Schedule B line 23 lines whose purpose or memo says "Earmark", net of voids, totaled per member per report |
 | Super PAC spent for | C00799031, type 24E |
 | Super PAC spent against | C00799031, type 24A |
+| …via other PACs (est.) | UDP's share × spending (24E/24A) and contributions (24K) by committees UDP funded; see below |
 
 The bulk `pas2` file holds only a few earmark lines (mostly voids), so earmarks come from
 the raw reports instead, and the `pas2` ones are skipped to avoid double counting. Donor
 names are never stored. Checks: 2023–24 earmarks ($50.2M) plus the PAC's own gifts come to
 about $53.7M, in line with what AIPAC said it gave that cycle; 2025–26 through July is
-close to Sludge's August 2026 figure. Spending routed through other PACs is phase 3.
+close to Sludge's August 2026 figure.
+
+## Through other committees (phase 3)
+
+UDP's transfers to other committees come from UDP's own reports (lines 23 and 29 to
+PACs/committees, less line-16 refunds). One further hop comes from the bulk `oth` file,
+on the giver's side only (24G/24K/24Z to non-candidate committees). Each committee's UDP
+share = UDP money in ÷ total receipts (`webk`), and that share of its spending on members
+is attributed. Committees under 5% are left out; `passThroughExclude` in
+`build/config.json` (`[{ "id", "reason" }]`) drops others by hand. For 2025–26 UDP's
+transfers total $13.13M before refunds, matching The Intercept's $13.1M.
+
+The report lists come from the FEC API. The shared `DEMO_KEY` is limited to 40 calls an
+hour across everyone using it, so set `FEC_API_KEY` (free from api.data.gov) for regular
+rebuilds.
 
 Figures are shown as filed. Some filings contain errors (for example UDP's July 2024
 report lists $84,325 against George Latimer, whom it supported); the site links every

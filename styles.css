@@ -207,3 +207,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 .segmented input:checked + span { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
 .segmented input:focus-visible + span { outline: 3px solid var(--accent); }
 .primary-btn { border: 0; border-radius: 999px; padding: 0.55rem 1.3rem; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+/* ───────── Through other committees ───────── */
+td .via { display: block; font-size: 0.75rem; font-weight: 500; color: var(--muted); opacity: 1; }
+td.zero .via { display: none; }
+.item.via .item-amt::after { content: " est."; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+.prose ol { margin: 0; padding-inline-start: 1.3rem; display: grid; gap: 0.5rem; }
+.pt-tables { display: grid; gap: 0.6rem; }
+.pt-tables h3 { font: 700 1.05rem/1.2 var(--serif); margin-block-start: 0.5rem; }
+.pt th[scope="row"] { font-weight: 600; }
+.pt .zero-row > * { color: var(--muted); }
+.pt .zero-row a { color: var(--muted); }

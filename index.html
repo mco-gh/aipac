@@ -52,7 +52,7 @@
       <div class="kinds" id="kinds"></div>
 
       <aside class="notice">
-        <strong>Not counted yet:</strong> super PAC money that United Democracy Project routed through other committees, whose names don't mention Israel. <a href="#/method">Why</a>
+        <strong>Includes estimates:</strong> the super PAC columns count United Democracy Project's share of spending by other PACs it funded, whose names don't mention Israel. Those amounts are marked "via other PACs". <a href="#/method">How they're worked out</a>
       </aside>
 
       <form class="filters" id="filters" role="search">
@@ -160,14 +160,27 @@
         <dd>Independent spending by United Democracy Project to defeat the member, usually in a primary. It's money spent <strong>against</strong> them and is never added to what they got.</dd>
       </dl>
 
+      <h2>Through other committees</h2>
+      <p>United Democracy Project also gives money to other PACs, often ones with names that don't mention Israel, which then spend in races themselves. Some were set up shortly before a primary, so their donors weren't known until after the vote. These amounts are included in the super PAC columns and marked "via other PACs".</p>
+      <p>How they're worked out:</p>
+      <ol>
+        <li>UDP's own reports list every payment it made to another committee. Refunds that committee later sent back are subtracted.</li>
+        <li>If a UDP-funded committee passed money on to another committee (not a candidate's campaign), that's followed one step further, using the giving committee's reports.</li>
+        <li>Each committee's <strong>UDP share</strong> is the UDP money it got, directly or through that one step, divided by everything it raised in the cycle. Money is interchangeable once it's in a committee's account, so this assumes every dollar it spent was that share UDP's.</li>
+        <li>That share of the committee's spending for or against a member, and of any contributions it gave them, is counted. A committee is left out entirely when UDP's share is under <span id="pt-min">5%</span>.</li>
+      </ol>
+      <p>So these are estimates, not amounts anyone reported. Each one on a member's page shows the committee, what it spent and the share used. Here is every committee UDP money reached:</p>
+      <div id="pt-tables" class="pt-tables"></div>
+
       <h2>What's not counted yet</h2>
       <ul>
-        <li><strong>Spending through other committees.</strong> United Democracy Project has funded other PACs whose names don't mention Israel, which then spent in primaries. Tracing that takes a hand-checked list of which committees to attribute, and it's the next step.</li>
+        <li><strong>Money that went through more than two committees,</strong> or through groups that don't report to the FEC, such as state PACs and nonprofits.</li>
+        <li><strong>Funding that isn't UDP's.</strong> Several of these committees also got money from UDP's own big donors. Those gifts are the donors' own and aren't attributed to UDP.</li>
         <li><strong>Gifts from AIPAC donors acting on their own,</strong> and other pro-Israel groups. This site counts only AIPAC's own committees, and that won't change.</li>
       </ul>
 
       <h2>Where the numbers come from</h2>
-      <p>The FEC's bulk file of <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data" target="_blank" rel="noopener">contributions from committees to candidates and independent expenditures</a>, one per two-year cycle, plus AIPAC PAC's own electronic reports for earmarks (the bulk file leaves those lines out), matched to members through the FEC candidate ids listed by <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">the congress-legislators project</a>. A candidate can have more than one id (a House member who ran for Senate, say), and all of them are counted.</p>
+      <p>The FEC's bulk file of <a href="https://www.fec.gov/data/browse-data/?tab=bulk-data" target="_blank" rel="noopener">contributions from committees to candidates and independent expenditures</a>, one per two-year cycle, plus AIPAC PAC's and United Democracy Project's own electronic reports for earmarks and transfers to other committees (the bulk file leaves those lines out), the FEC's committee-to-committee and PAC summary files for tracing money through other committees, matched to members through the FEC candidate ids listed by <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">the congress-legislators project</a>. A candidate can have more than one id (a House member who ran for Senate, say), and all of them are counted.</p>
       <p>Cycles are two-year FEC reporting periods: "2025–26" means money reported in 2025 and 2026, whatever election it was for. Memo entries, which explain other entries, are left out so nothing is counted twice. The FEC updates this file about once a week, so the newest reports may take a few days to appear here; the date at the bottom of each page says when the data was last rebuilt.</p>
       <p>Every entry on a member's page links to the page of the FEC filing it came from. If something looks wrong, check the filing first. Committees amend their reports, and the FEC's processed data can lag.</p>
       <p>This is an independent project, not affiliated with AIPAC, any campaign or the FEC.</p>
@@ -201,7 +214,7 @@
         <dt><span class="dot support"></span>Super PAC spending for or <span class="dot oppose"></span>against</dt>
         <dd>United Democracy Project's ads and mail. Money spent on a candidate's behalf isn't money they received, and money spent against them is the opposite of support.</dd>
         <dt>Spending through other committees</dt>
-        <dd>Super PAC money passed through PACs whose names don't mention AIPAC. The hardest to trace, and not counted here yet.</dd>
+        <dd>Super PAC money passed through PACs whose names don't mention AIPAC. The hardest to trace; this site estimates UDP's share of what those PACs spent and labels it clearly.</dd>
       </dl>
       <p>So this site:</p>
       <ul>

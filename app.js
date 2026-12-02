@@ -36,15 +36,34 @@ const where = (m) => {
   return `${party}, ${m.state}-${m.district === 0 ? 'At large' : m.district} · House`;
 };
 const cycleLabel = (c) => `${c - 1}–${String(c).slice(2)}`;
+// Super PAC columns include UDP's share of spending by other committees it funded
+// (supportVia/opposeVia), which is also kept apart so it can be shown separately.
+const VIA = { support: 'supportVia', oppose: 'opposeVia' };
 const totalsFor = (m, cycle) => {
-  const out = Object.fromEntries(KINDS.map((k) => [k, 0]));
+  const out = { direct: 0, earmark: 0, support: 0, oppose: 0, supportVia: 0, opposeVia: 0 };
   for (const c of cycle === 'all' ? cycles : [Number(cycle)]) {
     const t = m.totals[c];
-    if (t) for (const k of KINDS) out[k] += t[k] ?? 0;
+    if (t) for (const k in out) out[k] += t[k] ?? 0;
   }
-  for (const k of KINDS) out[k] = Math.round(out[k] * 100) / 100;
+  out.support += out.supportVia;
+  out.oppose += out.opposeVia;
+  for (const k in out) out[k] = Math.round(out[k] * 100) / 100;
   return out;
 };
+
+// One money cell: the total, plus how much of it came through other committees.
+function fillCell(td, k, t) {
+  td.textContent = money(t[k]);
+  td.dataset.value = t[k];
+  td.classList.toggle('zero', !t[k]);
+  const via = t[VIA[k]];
+  if (Math.round(via)) {
+    const span = document.createElement('span');
+    span.className = 'via';
+    span.textContent = t[k] === via ? 'all via other PACs' : `incl. ${usd.format(via)} via other PACs`;
+    td.append(span);
+  }
+}
 
 $('#built').textContent = `Data from FEC filings, rebuilt ${new Date(data.built).toLocaleDateString('en-US', { dateStyle: 'long' })}.`;
 
@@ -96,12 +115,7 @@ function render() {
       && (!chamber || m.chamber === chamber) && (!party || m.party === party) && (!state || m.state === state)
       && (!only || has);
     tr.hidden = !match;
-    for (const k of KINDS) {
-      const td = tr.querySelector(`.${k}`);
-      td.textContent = money(t[k]);
-      td.dataset.value = t[k];
-      td.classList.toggle('zero', !t[k]);
-    }
+    for (const k of KINDS) fillCell(tr.querySelector(`.${k}`), k, t);
     if (match) { shown.push(row); for (const k of KINDS) sums[k] += t[k]; }
   }
   applySort(false);
@@ -118,6 +132,7 @@ function render() {
 function renderKinds(cycle) {
   const cs = cycle === 'all' ? cycles : [Number(cycle)];
   const sum = (key, kind, which) => cs.reduce((s, c) => s + (data.committeeTotals[c]?.[key]?.[kind]?.[which] ?? 0), 0);
+  const via = { support: sum('via', 'supportVia', 'all'), oppose: sum('via', 'opposeVia', 'all') };
   const cards = [
     { kind: 'direct', all: sum('pac', 'direct', 'all'), mem: sum('pac', 'direct', 'members'), what: 'AIPAC PAC gave to candidates' },
     { kind: 'earmark', all: sum('pac', 'earmark', 'all'), mem: sum('pac', 'earmark', 'members'), what: 'AIPAC donors gave through AIPAC PAC' },
@@ -131,6 +146,12 @@ function renderKinds(cycle) {
     div.querySelector('.kind-n').textContent = usdShort.format(all);
     div.querySelector('.kind-what').textContent = what;
     div.querySelector('.kind-mem').textContent = `${usdShort.format(mem)} of it ${{ direct: 'went to', earmark: 'went to', support: 'helped', oppose: 'targeted' }[kind]} current members`;
+    if (via[kind]) {
+      const p = document.createElement('p');
+      p.className = 'kind-mem';
+      p.innerHTML = `Plus <a href="#/method">${usdShort.format(via[kind])} through other PACs</a> (UDP's share)`;
+      div.append(p);
+    }
     return div;
   }));
 }
@@ -213,7 +234,7 @@ function renderMember(m) {
       const td = document.createElement('td');
       td.className = `num ${k}${t[k] ? '' : ' zero'}`;
       td.dataset.label = SHORT_LABEL[k];
-      td.textContent = money(t[k]);
+      fillCell(td, k, t);
       return td;
     }));
     tb.append(tr);
@@ -222,7 +243,7 @@ function renderMember(m) {
   const ol = $('#m-items');
   ol.replaceChildren();
   $('#m-items-help').textContent = m.items.length
-    ? `${m.items.length} entr${m.items.length === 1 ? 'y' : 'ies'}, newest first. Earmarked gifts are totaled per AIPAC PAC report; donors aren't named here. Super PAC spending is paid to the firms that made the ads or mail, so they're named. Negative amounts are refunds or corrections.`
+    ? `${m.items.length} entr${m.items.length === 1 ? 'y' : 'ies'}, newest first. Earmarked gifts are totaled per AIPAC PAC report; donors aren't named here. Super PAC spending is paid to the firms that made the ads or mail, so they're named. Amounts marked "est." are UDP's share of another committee's spending. Negative amounts are refunds or corrections.`
     : 'No AIPAC PAC contributions, earmarks or United Democracy Project spending was reported for this member.';
   for (const i of m.items) {
     const li = document.createElement('li');
@@ -231,8 +252,16 @@ function renderMember(m) {
     li.innerHTML = `<span class="item-amt"></span><span class="item-body"><span class="item-what"></span><span class="item-sub"></span></span><a class="item-link" target="_blank" rel="noopener">Filing</a>`;
     li.querySelector('.item-amt').textContent = usd.format(i.amount);
     const a = li.querySelector('.item-link');
-    if (i.kind === 'earmark') {
-      li.querySelector('.item-what').textContent = `${i.gifts} earmarked gift${i.gifts === 1 ? '' : 's'} passed on by AIPAC PAC to ${i.payee}`;
+    if (i.by === 'via') {
+      const forAgainst = i.kind === 'supportVia' ? 'for' : 'against';
+      li.className = `item ${i.kind === 'supportVia' ? 'support' : 'oppose'} via`;
+      li.querySelector('.item-what').textContent = `${i.via} spent ${usd.format(i.spent)} ${forAgainst}; UDP's share, ${Math.round(i.share * 100)}%`;
+      li.querySelector('.item-sub').textContent = `${cycleLabel(i.cycle)}${i.date ? ` · latest ${date}` : ''} · UDP money was ${Math.round(i.share * 100)}% of what this committee raised`;
+      a.textContent = 'Committee';
+      a.href = `https://www.fec.gov/data/committee/${i.viaId}/?cycle=${i.cycle}`;
+      a.setAttribute('aria-label', `${i.via} on FEC.gov`);
+    } else if (i.kind === 'earmark') {
+      li.querySelector('.item-what').textContent = i.gifts ? `${i.gifts} earmarked gift${i.gifts === 1 ? '' : 's'} passed on by AIPAC PAC to ${i.payee}` : `Earmarked gifts to ${i.payee} voided or refunded`;
       li.querySelector('.item-sub').textContent = `${reportLabel(i)} report`;
       a.href = `https://docquery.fec.gov/cgi-bin/forms/C00797670/${i.file}/sb/23`;
       a.setAttribute('aria-label', `AIPAC PAC's ${reportLabel(i)} report`);
@@ -262,6 +291,44 @@ const electionLabel = (pgi) => {
   const year = pgi?.slice(1, 5);
   return year ? `${year} ${kind}` : kind;
 };
+
+// ───────── Committees UDP funded (methodology page) ─────────
+function renderPassThrough() {
+  const wrap = $('#pt-tables');
+  wrap.replaceChildren();
+  $('#pt-min').textContent = `${Math.round((data.minShare ?? 0.05) * 100)}%`;
+  for (const c of [...cycles].reverse()) {
+    const list = data.passThrough?.[c] ?? [];
+    if (!list.length) continue;
+    const h = document.createElement('h3');
+    h.textContent = cycleLabel(c);
+    const div = document.createElement('div');
+    div.className = 'table-wrap';
+    div.innerHTML = `<table class="pt"><thead><tr><th scope="col">Committee</th><th scope="col" class="num">From UDP</th><th scope="col" class="num">Via other PACs</th><th scope="col" class="num">Raised in all</th><th scope="col" class="num">UDP share</th></tr></thead><tbody></tbody></table>`;
+    const tb = div.querySelector('tbody');
+    for (const p of list) {
+      const tr = document.createElement('tr');
+      if (!p.included) tr.className = 'zero-row';
+      const th = document.createElement('th');
+      th.scope = 'row';
+      const a = document.createElement('a');
+      a.href = `https://www.fec.gov/data/committee/${p.id}/?cycle=${c}`;
+      a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = p.name;
+      th.append(a);
+      if (!p.included) th.append(' ', Object.assign(document.createElement('span'), { className: 'where', textContent: p.excluded ?? 'Below the threshold: not counted' }));
+      tr.append(th, ...[money(p.fromUdp), money(p.viaOthers), money(p.receipts), `${(p.share * 100).toFixed(1)}%`].map((v) => {
+        const td = document.createElement('td');
+        td.className = 'num';
+        td.textContent = v;
+        return td;
+      }));
+      tb.append(tr);
+    }
+    wrap.append(h, div);
+  }
+}
+renderPassThrough();
 
 // ───────── Routing ─────────
 function route() {
