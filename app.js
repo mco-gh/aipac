@@ -65,7 +65,7 @@ function fillCell(td, k, t) {
   }
 }
 
-$('#built').textContent = `Data from FEC filings, rebuilt ${new Date(data.built).toLocaleDateString('en-US', { dateStyle: 'long' })}.`;
+$('#built').textContent = `Data from FEC filings, last changed ${new Date(data.built).toLocaleDateString('en-US', { dateStyle: 'long' })}.`;
 
 // ───────── Filters ─────────
 const cycleSel = $('#cycle');
