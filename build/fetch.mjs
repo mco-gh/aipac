@@ -2,6 +2,8 @@
 //
 //   node build/fetch.mjs            download (or reuse cached) files and rebuild
 //   node build/fetch.mjs --fresh    ignore the cache and download everything again
+//   node build/fetch.mjs --update   re-download what changes (members, the latest cycle's
+//                                   bulk files); keep older cycles and past reports
 //
 // Sources:
 //   • FEC "Contributions from committees to candidates & independent expenditures"
@@ -30,9 +32,11 @@ const CACHE = join(ROOT, 'build', '.cache');
 const OUT = join(ROOT, 'data', 'members.json');
 const config = JSON.parse(await readFile(join(ROOT, 'build', 'config.json'), 'utf8'));
 const fresh = process.argv.includes('--fresh');
+const update = process.argv.includes('--update');
 const pac = config.committees.find((c) => c.key === 'pac');
 const udp = config.committees.find((c) => c.key === 'udp');
 const yy = (cycle) => String(cycle).slice(2);
+const latest = Math.max(...config.cycles);
 
 const LEGISLATORS = 'https://unitedstates.github.io/congress-legislators/legislators-current.json';
 const bulkUrl = (cycle, name) => `https://www.fec.gov/files/bulk-downloads/${cycle}/${name}${yy(cycle)}.zip`;
@@ -53,8 +57,9 @@ const VIA_KIND = { '24K': 'supportVia', '24Z': 'supportVia', '24E': 'supportVia'
 // receipts before any of its spending is attributed to UDP.
 const MIN_SHARE = 0.05;
 
-async function download(url, file) {
-  if (!fresh && existsSync(file)) return file;
+// `changing`: a file that's replaced over time, so --update fetches it again.
+async function download(url, file, changing = false) {
+  if (!fresh && existsSync(file) && !(update && changing)) return file;
   console.log(`  downloading ${url}`);
   const res = await fetch(url, { headers: { 'user-agent': 'aipac-money-in-congress (static site build)' } });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
@@ -102,7 +107,7 @@ await mkdir(CACHE, { recursive: true });
 
 // ───────── FEC reports (raw electronic filings) ─────────
 async function fecApi(path) {
-  const key = process.env.FEC_API_KEY ?? 'DEMO_KEY';
+  const key = process.env.FEC_API_KEY || 'DEMO_KEY';
   const res = await fetch(`https://api.open.fec.gov/v1${path}${path.includes('?') ? '&' : '?'}api_key=${key}`);
   if (!res.ok) throw new Error(`FEC API ${path}: HTTP ${res.status}`);
   return res.json();
@@ -147,7 +152,7 @@ const SB = { tranId: 2, entity: 5, org: 6, election: 17, date: 19, amount: 20, p
 
 // ───────── Members ─────────
 console.log('Legislators');
-const legislators = JSON.parse(await readFile(await download(LEGISLATORS, join(CACHE, 'legislators-current.json')), 'utf8'));
+const legislators = JSON.parse(await readFile(await download(LEGISLATORS, join(CACHE, 'legislators-current.json'), true), 'utf8'));
 const members = legislators.map((l) => {
   const t = l.terms.at(-1);
   return {
@@ -169,7 +174,7 @@ for (const m of members) for (const f of m.fec) byCand.set(f, m);
 // Candidate committee → candidate.
 const cmteCand = new Map();
 for (const cycle of config.cycles) {
-  const zip = await download(bulkUrl(cycle, 'ccl'), join(CACHE, `ccl-${cycle}.zip`));
+  const zip = await download(bulkUrl(cycle, 'ccl'), join(CACHE, `ccl-${cycle}.zip`), cycle === latest);
   for (const [cand, , , cmte] of await readBulk(zip, (l) => l.split('|'))) if (cand && cmte) cmteCand.set(cmte, cand);
 }
 
@@ -185,7 +190,7 @@ const exclude = new Map((config.passThroughExclude ?? []).map((e) => [e.id, e.re
 const udpReports = await reportsFor(udp.id, 'United Democracy Project');
 for (const cycle of config.cycles) {
   // Committee names and total receipts this cycle.
-  const webk = await readBulk(await download(bulkUrl(cycle, 'webk'), join(CACHE, `webk-${cycle}.zip`)), (l) => l.split('|'));
+  const webk = await readBulk(await download(bulkUrl(cycle, 'webk'), join(CACHE, `webk-${cycle}.zip`), cycle === latest), (l) => l.split('|'));
   const info = new Map(webk.map((r) => [r[0], { name: r[1], receipts: Number(r[5]) }]));
   const byName = new Map(webk.map((r) => [normName(r[1]), r[0]]));
 
@@ -221,7 +226,7 @@ for (const cycle of config.cycles) {
 
   // Second hop: what the first-hop committees passed on to other (non-candidate) committees.
   const first = new Set(pts.keys());
-  const oth = await readBulk(await download(bulkUrl(cycle, 'oth'), join(CACHE, `oth-${cycle}.zip`)), byFiler(first));
+  const oth = await readBulk(await download(bulkUrl(cycle, 'oth'), join(CACHE, `oth-${cycle}.zip`), cycle === latest), byFiler(first));
   for (const r of oth) {
     if (!['24G', '24K', '24Z'].includes(r[col.TRANSACTION_TP]) || r[col.MEMO_CD] === 'X') continue;
     const to = r[col.OTHER_ID];
@@ -256,7 +261,7 @@ for (const cycle of config.cycles) {
   console.log(`Cycle ${cycle}`);
   const pts = passThrough[cycle];
   const ptIds = new Set([...pts.values()].filter((p) => p.included).map((p) => p.id));
-  const zip = await download(bulkUrl(cycle, 'pas2'), join(CACHE, `pas2-${cycle}.zip`));
+  const zip = await download(bulkUrl(cycle, 'pas2'), join(CACHE, `pas2-${cycle}.zip`), cycle === latest);
   const rows = await readBulk(zip, byFiler(new Set([...ownIds, ...ptIds])));
   console.log(`  ${rows.length} rows from our committees`);
   committeeTotals[cycle] = {};
@@ -385,7 +390,15 @@ const out = {
     .map(({ sources, ...p }) => ({ ...p, name: titleCase(p.name), fromUdp: round2(p.fromUdp), viaOthers: round2(p.viaOthers), share: Math.round(p.share * 1000) / 1000 }))])),
   members,
 };
-await writeFile(OUT, JSON.stringify(out));
+// Keep the old file (and its "built" date) when nothing but the date would change, so
+// a nightly run with no new filings makes no commit.
+let unchanged = false;
+try {
+  const prev = JSON.parse(await readFile(OUT, 'utf8'));
+  unchanged = JSON.stringify({ ...prev, built: '' }) === JSON.stringify({ ...out, built: '' });
+} catch {}
+if (unchanged) console.log('No changes in the data.');
+else await writeFile(OUT, JSON.stringify(out));
 
 const withMoney = members.filter((m) => Object.keys(m.totals).length).length;
 console.log(`\n${members.length} members, ${withMoney} with AIPAC or UDP money; skipped ${skippedMemo} memo entries and ${skippedEarmark} earmark lines.`);

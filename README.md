@@ -50,6 +50,14 @@ The report lists come from the FEC API. The shared `DEMO_KEY` is limited to 40 c
 hour across everyone using it, so set `FEC_API_KEY` (free from api.data.gov) for regular
 rebuilds.
 
+## Nightly rebuild
+
+`.github/workflows/nightly.yml` runs `node build/fetch.mjs --update` at 09:17 UTC with the
+`FEC_API_KEY` repository secret, keeps `build/.cache` in the Actions cache, and commits
+`data/` when it changed. mco.dev's `update-aipac.yml` moves the `static/aipac` submodule to
+the new commit at 10:47 UTC, and that push makes Netlify redeploy. Both can be run by hand
+from the Actions tab.
+
 Figures are shown as filed. Some filings contain errors (for example UDP's July 2024
 report lists $84,325 against George Latimer, whom it supported); the site links every
 entry to its filing rather than correcting them silently.
