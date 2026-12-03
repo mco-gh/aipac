@@ -1,4 +1,6 @@
-# Rebuilds data/ and the share pages in m/ from the FEC every night; commits when they change.
+# Rebuilds data/ and the share pages in m/ from the FEC every night and commits them.
+# data/status.json records each run's time, so there's a commit every night even when
+# no numbers changed.
 # mco.dev picks up the new commit with its own nightly workflow (update-aipac.yml).
 name: Nightly data rebuild
 
@@ -46,5 +48,5 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Nightly data rebuild from FEC filings"
+          git commit -m "Nightly check of FEC filings"
           git push

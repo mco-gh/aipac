@@ -455,14 +455,19 @@ const out = {
   members,
 };
 // Keep the old file (and its "built" date) when nothing but the date would change, so
-// a nightly run with no new filings makes no commit.
-let unchanged = false;
+// the big file only changes when the numbers do.
+let unchanged = false, changed = out.built;
 try {
   const prev = JSON.parse(await readFile(OUT, 'utf8'));
   unchanged = JSON.stringify({ ...prev, built: '' }) === JSON.stringify({ ...out, built: '' });
+  if (unchanged) changed = prev.built;
 } catch {}
 if (unchanged) console.log('No changes in the data.');
 else await writeFile(OUT, JSON.stringify(out));
+
+// A small file the page reads for "Updated …": when this run checked the FEC, and when
+// the numbers last changed. Written on every run, so the nightly job always commits it.
+await writeFile(join(ROOT, 'data', 'status.json'), `${JSON.stringify({ checked: out.built, changed }, null, 1)}\n`);
 
 // ───────── Share pages (phase 4) ─────────
 // m/<id>/index.html for every person: a title and summary for link previews, then a

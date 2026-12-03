@@ -51,6 +51,11 @@
   </header>
 
   <main>
+    <p class="updated" id="updated" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg>
+      <span>Updated <time id="checked-date"></time></span>
+      <button type="button" class="link-btn" command="show-modal" commandfor="updates">How updates work</button>
+    </p>
     <!-- ───────── All members ───────── -->
     <section id="view-list" class="view" hidden>
       <div class="hero">
@@ -272,6 +277,26 @@
       <td class="num oppose" data-label="Super PAC against"></td>
     </tr>
   </template>
+
+  <dialog id="updates" aria-labelledby="updates-title" closedby="any">
+    <header class="dialog-head"><h2 id="updates-title">How updates work</h2></header>
+    <div class="dialog-body about">
+      <dl class="update-times">
+        <dt>Last checked</dt><dd id="u-checked"></dd>
+        <dt>Numbers last changed</dt><dd id="u-changed"></dd>
+      </dl>
+      <p>Every night at <strong id="u-time">09:17 UTC</strong>, the site downloads the newest filings from the Federal Election Commission and rebuilds all its numbers. The update is usually live here about 90 minutes later. If nothing new was filed, the numbers stay the same, but the check still counts, so the date above shows the last time anything was checked.</p>
+      <p>Different kinds of money arrive at different speeds:</p>
+      <ul>
+        <li><strong>Earmarked gifts and UDP's payments to other PACs</strong> come straight from AIPAC PAC's and UDP's own reports, so they appear the night after a report is filed.</li>
+        <li><strong>AIPAC PAC's own contributions and super PAC spending</strong> come from the FEC's processed files, which can take a few days to catch up.</li>
+        <li><strong>Both committees report monthly,</strong> usually by the 20th, with extra reports around elections, so most numbers change about once a month.</li>
+      </ul>
+      <p>The nightly run is scheduled on GitHub, which now and then starts late or skips a night. Anyone can see every run and the code behind it in the <a href="https://github.com/mco-gh/aipac" target="_blank" rel="noopener">source on GitHub</a>.</p>
+      <p><a href="#/method">More on where the numbers come from</a></p>
+    </div>
+    <form method="dialog" class="dialog-foot"><button class="primary-btn" autofocus>Close</button></form>
+  </dialog>
 
   <dialog id="settings" aria-labelledby="settings-title" closedby="any">
     <header class="dialog-head"><h2 id="settings-title">Settings</h2></header>

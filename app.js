@@ -67,7 +67,27 @@ function fillCell(td, k, t) {
   }
 }
 
-$('#built').textContent = `Data from FEC filings, last changed ${new Date(data.built).toLocaleDateString('en-US', { dateStyle: 'long' })}.`;
+// ───────── Update status ─────────
+// data/status.json says when the nightly job last checked the FEC and when the numbers
+// last changed; older builds only have members.json's "built" date.
+{
+  const status = await fetch('./data/status.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const checked = new Date(status?.checked ?? data.built), changed = new Date(status?.changed ?? data.built);
+  const day = (d) => d.toLocaleDateString('en-US', { dateStyle: 'long' });
+  const dayTime = (d) => d.toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
+  const t = $('#checked-date');
+  t.dateTime = checked.toISOString();
+  t.textContent = day(checked);
+  $('#updated').hidden = false;
+  $('#u-checked').textContent = dayTime(checked);
+  $('#u-changed').textContent = day(changed);
+  const run = new Date(Date.UTC(2000, 0, 1, 9, 17));
+  const local = run.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  $('#u-time').textContent = /UTC|GMT$/.test(local) ? '09:17 UTC' : `09:17 UTC (${local} where you are)`;
+  $('#built').textContent = `Data from FEC filings. Updated ${day(checked)}; numbers last changed ${day(changed)}.`;
+  // A link to another page of the site closes the popup on the way.
+  $('#updates').addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) $('#updates').close(); });
+}
 
 // ───────── Filters ─────────
 const cycleSel = $('#cycle');
