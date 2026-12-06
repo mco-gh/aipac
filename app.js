@@ -74,10 +74,11 @@ function fillCell(td, k, t) {
   const status = await fetch('./data/status.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const checked = new Date(status?.checked ?? data.built), changed = new Date(status?.changed ?? data.built);
   const day = (d) => d.toLocaleDateString('en-US', { dateStyle: 'long' });
-  const dayTime = (d) => d.toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
+  // Shown in the visitor's own time zone, named so it's unambiguous ("December 6, 2026 at 5:53 PM GMT").
+  const dayTime = (d) => d.toLocaleString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
   const t = $('#checked-date');
   t.dateTime = checked.toISOString();
-  t.textContent = day(checked);
+  t.textContent = dayTime(checked);
   $('#updated').hidden = false;
   $('#u-checked').textContent = dayTime(checked);
   $('#u-changed').textContent = day(changed);
