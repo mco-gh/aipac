@@ -71,3 +71,11 @@ from the Actions tab.
 Figures are shown as filed. Some filings contain errors (for example UDP's July 2024
 report lists $84,325 against George Latimer, whom it supported); the site links every
 entry to its filing rather than correcting them silently.
+
+## License
+
+Code by Marc Cohen is licensed under the [Apache License 2.0](LICENSE). If you
+redistribute it or build on it, keep the [NOTICE](NOTICE) file with your copy, as the
+license requires. I'd also appreciate a credit in your README and on any website or app
+you make from it, such as: *Based on [AIPAC Money in Congress](https://github.com/mco-gh/aipac) by Marc Cohen.*
+Third-party code and data keep their own licenses, as noted above and in `vendor/`.
