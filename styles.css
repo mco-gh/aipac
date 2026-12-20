@@ -74,6 +74,7 @@ a { color: var(--accent); }
 .logo { inline-size: 1.9rem; block-size: 1.9rem; color: var(--accent); }
 .credit { color: var(--muted); font-size: 0.82rem; margin-block-start: 0.15rem; }
 .credit a { color: inherit; }
+.credit-links { display: flex; flex-wrap: wrap; column-gap: 0.9em; }
 .apps-link { display: flex; align-items: center; gap: 0.3rem; inline-size: fit-content; margin-block-start: 0.1rem; text-decoration: none; }
 .apps-link:hover { text-decoration: underline; }
 .apps-link svg { inline-size: 1em; block-size: 1em; }
