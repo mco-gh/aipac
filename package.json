@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "fetch": "node build/fetch.mjs"
+    "fetch": "node build/fetch.mjs",
+    "test": "playwright test",
+    "test:watch-browser": "playwright test --headed --workers=1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

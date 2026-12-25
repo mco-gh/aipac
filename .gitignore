@@ -1,3 +1,6 @@
 build/.cache/
 node_modules/
 .DS_Store
+test-results/
+playwright-report/
+.claude/.test-state/
