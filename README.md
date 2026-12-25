@@ -64,7 +64,7 @@ rebuilds.
 
 `.github/workflows/nightly.yml` runs `node build/fetch.mjs --update` at 09:17 UTC with the
 `FEC_API_KEY` repository secret, keeps `build/.cache` in the Actions cache, and commits
-`data/` and `m/` when they changed. mco.dev's `update-aipac.yml` moves the `static/aipac` submodule to
+`data/` and `m/` when they changed. mco.dev's `update-aipac.yml` moves the `apps/aipac` submodule to
 the new commit at 10:47 UTC, and that push makes Netlify redeploy. Both can be run by hand
 from the Actions tab.
 
