@@ -13,7 +13,7 @@ test('find a member by name, or by your zip code', async ({ page }) => {
   await find.fill('03301'); // Concord: its House member, and the state's two senators
   await expect(page.getByText(/^Zip code 03301 is in NH-2/)).toBeVisible();
   await expect(people(page)).toHaveCount(3);
-  expect((await people(page).allTextContents()).sort()).toEqual(['Jeanne Shaheen', 'Maggie Goodlander', 'Margaret Wood Hassan']);
+  await expect.poll(async () => (await people(page).allTextContents()).sort()).toEqual(['Jeanne Shaheen', 'Maggie Goodlander', 'Margaret Wood Hassan']);
   await find.fill('00000');
   await expect(page.getByText(/^Zip code 00000 isn't in the Census Bureau's list/)).toBeVisible();
   await expect(people(page)).toHaveCount(0);
